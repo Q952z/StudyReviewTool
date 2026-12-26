@@ -1,0 +1,99 @@
+# ============================================================================
+# electron-builder.yml —— 打包配置
+# ----------------------------------------------------------------------------
+# 运行 `npm run build:win` 时，electron-builder 按这里的配置把应用打成
+# Windows 免安装"绿色版"，输出到 release\win-unpacked\ 文件夹，
+# 里面的 StudyReviewTool.exe 就是最终程序（整个 win-unpacked 文件夹要完整保留，
+# exe 依赖同文件夹里的 dll 等资源，不能单独把 exe 拷走）。
+# ============================================================================
+# v76.18：appId 与运行时 AUMID（APP_USER_MODEL_ID = com.studyreview.app.win）对齐。
+# 旧值 com.studyreview.app 是被 Windows 图标缓存"钉死成灰色原子"的旧键，exe 内嵌 AUMID
+# 一直沿用旧键，导致任务栏图标与窗口图标分组错位 / 退回 Electron 原生原子。
+appId: com.studyreview.app.win
+# 应用显示名（也是打包后 exe 的文件名）
+productName: StudyReviewTool
+copyright: Copyright © 2026 Q952z (MIT License)
+
+directories:
+  # 打包产物输出到项目下的 release 文件夹
+  output: release
+  # 图标等打包资源所在的文件夹
+  buildResources: resources
+
+# 哪些文件要打进应用包：
+# out/** 是 electron-vite 构建好的主进程/界面代码（必须）；
+# resources/** 是应用图标（托盘图标运行时需要）；
+# 前面带 ! 的是明确排除的：源码、本地数据、密钥配置等都不打包进去。
+# node_modules 里的生产依赖（better-sqlite3 等）会被自动收集，无需手写。
+files:
+  - out/**
+  - resources/**
+  - "!resources/icons/_ref/**"
+  - "!src/**"
+  - "!data/**"
+  - "!release/**"
+  - "!scripts/**"
+  - "!{.env,.env.*,.npmrc,electron.vite.config.js,electron-builder.yml,package-lock.json}"
+
+# asar：把代码打成单个文件档案，结构更干净；
+# 但 better-sqlite3 的 C++ 原生二进制不能放在档案里运行，
+# 所以用 asarUnpack 把它（和图标）解到档案外。
+asar: true
+extraResources:
+  - from: resources/update-notes.json
+    to: update-notes.json
+asarUnpack:
+  - resources/**
+  - "**/node_modules/better-sqlite3/**"
+  # PDF 结构化解析直接用 pdf-parse 自带的 pdf.js（~28MB，4 个版本）。
+  # 它是 UMD 文件、体积大且内部还有动态依赖，留在 asar 里每次都要解包读取，
+  # 解包到 app.asar.unpacked 后 require 走真实文件系统，加载更快也更稳。
+  - "**/node_modules/pdf-parse/**"
+
+# 关闭打包时的原生依赖重编译：
+# better-sqlite3 v13 自带 NAPI 预编译二进制（Node/Electron 通用），
+# 无需重编译；开启反而会去访问 electronjs.org 下载头文件导致打包失败。
+npmRebuild: false
+
+win:
+  # 应用默认图标（多套可选图标位于 resources/icons/<key>/）
+  icon: resources/icons/purple-gradient/icon.ico
+  target:
+    # 标准 Windows 安装包（自带 Uninstall 卸载程序并注册到「应用和功能」）
+    - target: nsis
+      arch:
+        - x64
+    # 绿色免安装便携压缩包
+    - target: zip
+      arch:
+        - x64
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: StudyReviewTool
+  deleteAppDataOnUninstall: false
+  artifactName: StudyReviewTool-Setup-${version}-${arch}.${ext}
+
+zip:
+  artifactName: StudyReviewTool-Portable-${version}-${os}-${arch}.${ext}
+
+mac:
+  category: public.app-category.productivity
+  icon: resources/icons/purple-gradient/icon.png
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+    - target: zip
+      arch:
+        - arm64
+        - x64
+
+dmg:
+  artifactName: StudyReviewTool-${version}-mac-${arch}.${ext}

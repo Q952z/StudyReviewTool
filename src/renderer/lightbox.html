@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- 与主界面/快捷窗同一套安全策略：只允许本应用脚本 + appimg: 协议读图 -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: appimg:; connect-src 'self'"
+    />
+    <title>Quick Look</title>
+  </head>
+  <body>
+    <!-- v76.86：独立顶层看图灯箱。
+         ⛔ 它**不是**主界面的一部分 —— 主窗口绝不能被带到前台，
+            这里只是一个覆盖当前显示器工作区的透明窗口，里面画一层磨砂遮罩 + 居中大图。 -->
+    <div class="lb-stage" id="lb-stage">
+      <img class="lb-img" id="lb-img" alt="图片预览" draggable="false" hidden />
+      <button class="lb-nav lb-prev" id="lb-prev" type="button" aria-label="上一张" data-i18n-aria="lightbox.prevAria" hidden>‹</button>
+      <button class="lb-nav lb-next" id="lb-next" type="button" aria-label="下一张" data-i18n-aria="lightbox.nextAria" hidden>›</button>
+      <div class="lb-counter" id="lb-counter" hidden></div>
+      <div class="lb-hint" id="lb-hint" data-i18n="lightbox.hintCloseMulti">Esc / 空格 / 任意键 关闭 · ← → 翻页</div>
+    </div>
+    <script type="module" src="./src/lightbox.js"></script>
+  </body>
+</html>

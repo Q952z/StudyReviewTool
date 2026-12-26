@@ -1,0 +1,670 @@
+/* ============================================================================
+   quick.css —— 全局快捷打卡悬浮窗（v58 打卡 / v60 速查小抄 / v61 纯白极简）
+   ----------------------------------------------------------------------------
+   这个页面独立于主界面打包（只加载 quick.js），所以不依赖 style.css 的变量，
+   在这里自带一套色板。
+
+   v61 视觉规范（方案 A：极简中性立体轮廓）：
+   - 纯白卡面 #ffffff，**不含任何紫色/彩色**，也不再有发光外圈（彩色 glow 会让
+     悬浮窗在浅色壁纸上糊成一团彩色光晕，审查反馈已剔除）；
+   - 轮廓只靠「1px 中性浅灰细边框 + 中性柔和微投影」立住，因此在纯白网页、
+     记事本白底、深色壁纸三种背景下边界都清晰；
+   - 卡片不再跟随主界面深/浅主题：快速打卡是一个独立的一次性输入动作，
+     固定纯白反而在任何场景下都最干净、最好认。
+   ============================================================================ */
+
+:root {
+  --qw-bg: #ffffff;
+  --qw-border: rgba(0, 0, 0, 0.08);
+  --qw-border-strong: rgba(0, 0, 0, 0.16);
+  --qw-fg: #1f2328;
+  --qw-fg-dim: #8a8f98;
+  /* 中性柔和微投影：两层，近处一层收紧轮廓、远处一层托起层次 */
+  --qw-shadow: 0 10px 30px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --qw-err: #d14343;
+  /* v65 保存成功色：唯一被允许的"非错误"彩色，且只在入库成功后闪现 170ms。
+     选低饱和的松绿而非荧光绿 —— 悬浮窗贴在白底编辑器/终端上时不会刺眼。 */
+  --qw-ok: #17915a;
+  --qw-ok-glow: rgba(23, 145, 90, 0.18);
+  --qw-ok-bg: #f4fbf7;
+  --qw-row-hover: #f8fafc;
+  --qw-row-on: #f1f5f9;
+  --qw-sep: rgba(0, 0, 0, 0.06);
+  --qw-kbd-bg: rgba(0, 0, 0, 0.06);
+  --qw-kbd-fg: #4b5563;
+  --qw-scroll: rgba(0, 0, 0, 0.16);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  user-select: none;
+}
+
+/* ---- 卡片：纯白 + 中性细边框 + 中性微投影（无任何彩色光晕） ----
+   v61：把卡片外边距从 6px 拉到 18px，给 box-shadow 留出空间（透明窗口内 6px
+        边距会把 30px blur 投影几乎完全裁掉，白底上轮廓就糊成一团），
+        现在浅色壁纸/深色壁纸前都靠真实的「白卡 + 软投影」自然立住。 */
+/* v76.49：卡片 + 右侧预览分栏的整体横向容器（窗口宽度随内容联动） */
+.qw-wrap {
+  display: flex;
+  align-items: flex-start;
+}
+
+.qw-card {
+  display: flex;
+  flex-direction: column;
+  /* ⛔ v76.49 必须钉死宽度：不写 width 时卡片会随窗口一起拉伸 ——
+     而窗口宽度又是"卡片 + 分栏"算出来的 → 互相追着长（反馈环）。
+     604 = QUICK_BASE_WIDTH(640) − 左右各 18 margin（与旧版渲染结果逐像素一致）。
+     v76.85：**必须 flex: 0 0 604px**（= flex-shrink:0）。
+       旧版只写 width，作为 flex item 默认 flex-shrink:1 → 预览一展开就被压到 257px，
+       而 syncHeight 量的又是"压缩后的右缘" → 窗口永远只批 640（自引用死循环）。 */
+  flex: 0 0 604px;
+  width: 604px;
+  margin: 18px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--qw-bg);
+  border: 1px solid var(--qw-border);
+  box-shadow: var(--qw-shadow);
+  -webkit-app-region: drag; /* 空白处可拖动窗口 */
+  cursor: text;
+  /* v65：把 box-shadow / background-color 也纳入过渡，保存成功那 170ms 的淡绿
+     才是"泛上来"而不是硬切；0.14s 略短于反馈时长，保证绿光在隐退前已经亮满。 */
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+
+/* 速查小抄模式：仅把边框压深一档做「我在查，不是在记」的提示，不加任何颜色 */
+.qw-card.cheat {
+  border-color: var(--qw-border-strong);
+}
+
+/* 保存/复制成功的短暂反馈：同样只用中性加深，靠右侧文字说明结果 */
+.qw-card.saved {
+  border-color: var(--qw-border-strong);
+}
+
+/* 出错才允许出现颜色（红色仅作功能性提示，不是装饰） */
+.qw-card.error {
+  border-color: var(--qw-err);
+}
+
+/* ---- v65 保存成功微反馈（.save-success，只亮 170ms） ----
+   四层叠加做确认：淡绿边框 + 淡绿柔光 + 极淡绿底 + 绿色提示文字，幅度都压得很低，
+   扫一眼能看出"成了"，但贴在深色终端/编辑器前不会炸出一块绿。
+   刻意不叠加 transform: scale() —— 缩放合成层会让 14.5px 正文的边缘发虚。 */
+.qw-card.save-success {
+  border-color: var(--qw-ok);
+  background: var(--qw-ok-bg);
+  box-shadow: 0 10px 30px var(--qw-ok-glow), 0 2px 6px rgba(23, 145, 90, 0.14);
+}
+
+.qw-card.save-success .qw-hint {
+  color: var(--qw-ok);
+  font-weight: 600;
+}
+
+/* ---- 顶部输入行（v61：无左侧图标，输入框独占整行） ---- */
+.qw-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---- 输入框：无边框、透明、自动增高（上限 4 行后内部滚动） ---- */
+.qw-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  resize: none;
+  padding: 0;
+  margin: 0;
+  font-family: inherit;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--qw-fg);
+  max-height: 84px;
+  overflow-y: auto;
+  caret-color: var(--qw-fg);
+  -webkit-app-region: no-drag; /* 输入区不参与拖动，否则无法选中文本 */
+  user-select: text;
+}
+
+/* placeholder 已置空（v61），保留下方规则以防后续需要恢复提示文案 */
+.qw-input::placeholder {
+  color: var(--qw-fg-dim);
+}
+
+/* ---- 反馈徽标：默认空，只在复制/保存/报错时短暂出现 ---- */
+.qw-hint {
+  flex: none;
+  font-size: 11px;
+  color: var(--qw-fg-dim);
+  white-space: nowrap;
+  transition: color 0.16s ease;
+}
+
+.qw-card.saved .qw-hint {
+  color: var(--qw-fg);
+  font-weight: 600;
+}
+
+.qw-card.error .qw-hint {
+  color: var(--qw-err);
+  font-weight: 600;
+}
+
+.qw-hint kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--qw-kbd-bg);
+  color: var(--qw-kbd-fg);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+/* ============================================================================
+   速查小抄结果列表（v60）：紧凑卡片式，可点击/方向键高亮
+   v61：整块保持纯白，选中项只用中性浅灰 #f1f5f9，严禁紫色高亮
+   ============================================================================ */
+.qw-results {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--qw-sep);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  /* v76.47：视口固定「5 条紧凑行」；v76.74：精确算成 5 行完整可见 ——
+     ⛔ 本文件全局 box-sizing: border-box（见文件头），max-height **包含** padding 与 border：
+        内容 5×30 + 4×2(gap) = 158，加 padding-top 8 + border-top 1 = 167。
+        旧值 162 把第 5 行裁掉约 5px（用户反馈的"底部被切一条"）。
+     更多命中记录（上限 30 条）用滚轮 / ↑↓ 往下滚看 */
+  max-height: 167px;
+  overflow-y: auto;
+  -webkit-app-region: no-drag; /* 结果区可点击，不参与窗口拖动 */
+}
+
+.qw-results[hidden] {
+  display: none;
+}
+
+.qw-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+  /* v76.48 高度锁死：任何状态（hover/.on/滚动经过）都恒定单行 30px —— 旧版高亮项会
+     就地展开成多行，鼠标扫过列表就"抽搐"撑高（用户实测）。 */
+  height: 30px;
+  min-height: 30px;
+  max-height: 30px;
+  overflow: hidden;
+}
+
+/* 单行省略：内容多长都不换行、不加高 */
+.qw-item .qw-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qw-item:hover {
+  background: var(--qw-row-hover);
+}
+
+.qw-item.on {
+  background: var(--qw-row-on);
+  align-items: center; /* v76.48：恒定单行 → 一律垂直居中 */
+}
+
+/* v76.74：v76.48 的「悬停 2s 气泡」.qw-tip 已随 v76.49 右侧分栏上线而废弃，
+   quick.js 里零引用（grep qw-tip 无命中）→ 规则整段删除，别再复活。 */
+
+/* ---- v65 选中项就地展开：高亮那条铺开全貌，其余保持紧凑单行 ----
+   为什么需要：小抄里多是带长参数的命令（如 tar -zxvf ... --exclude=...），
+   被单行省略号一截就只能盲选 —— 按 ↑↓ 走到哪条、哪条就地铺开，
+   看全了再按 Enter 复制，不用再靠记忆猜。
+
+   为什么不做高度过渡动画：展开后卡片变高，要立刻同步窗口尺寸（quick.js 的
+   syncHeight）。若用 transition / max-height 慢慢长，量到的高度会是动画中途值
+   → 窗口比内容矮，展开出来的下半截当场被窗口底边裁掉。所以这里选"瞬时展开 +
+   一次重排"，靠 syncHeight 在同一帧内跟上 —— 观感是一次干净的重排而非两段抖动。 */
+.qw-item.on .qw-badge,
+.qw-item.on .qw-meta {
+  margin-top: 1px;
+}
+
+/* v76.48：原「高亮项就地展开成多行」已移除（列表高度必须恒定）；
+   v76.49 起看全文改用右侧 .qw-preview 分栏（悬停 / ↑↓ 联动）。 */
+
+/* 类型徽标：踩坑 / 要点 / 记录 —— v61 全部改为中性灰阶，只用深浅区分类型 */
+.qw-badge {
+  flex: none;
+  min-width: 34px;
+  text-align: center;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  background: rgba(0, 0, 0, 0.05);
+  color: #5b6472;
+}
+
+.qw-badge-pitfall {
+  background: rgba(0, 0, 0, 0.09);
+  color: #3f4753;
+}
+
+.qw-badge-point {
+  background: rgba(0, 0, 0, 0.06);
+  color: #5b6472;
+}
+
+.qw-badge-record {
+  background: rgba(0, 0, 0, 0.04);
+  color: #8a8f98;
+}
+
+/* ============================================================================
+   v76.86 有图片附件的记录：徽标升为 Apple 微透蓝，并成为「看图入口」
+   ----------------------------------------------------------------------------
+   · 亮色 rgba(0,122,255,.12) / 文字 #007AFF / 1px 描边 rgba(0,122,255,.28)
+   · 暗色 rgba(10,132,255,.22) / 文字 #0A84FF（macOS 深色模式的系统蓝）
+   · cursor: pointer + hover 微亮，明确"这是可以点的"
+   ⛔ 只改徽标，不改整行：整行点击仍然是复制记录，看图不能把复制抢走。
+   ============================================================================ */
+.qw-badge.has-image {
+  background: rgba(0, 122, 255, 0.12);
+  color: #007aff;
+  border: 1px solid rgba(0, 122, 255, 0.28);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.qw-badge.has-image:hover {
+  background: rgba(0, 122, 255, 0.2);
+  border-color: rgba(0, 122, 255, 0.42);
+  box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1);
+}
+
+.qw-badge.has-image:active {
+  background: rgba(0, 122, 255, 0.28);
+}
+
+/* 暗色（快捷窗当前固定纯白，这里仍留一套口径：将来接入主题时不必再改结构） */
+@media (prefers-color-scheme: dark) {
+  body[data-theme='dark'] .qw-badge.has-image {
+    background: rgba(10, 132, 255, 0.22);
+    color: #0a84ff;
+    border-color: rgba(10, 132, 255, 0.38);
+  }
+}
+
+/* 小抄正文：单行省略，保证 5 条也能塞进一屏 */
+.qw-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--qw-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 右侧元信息：标签 / 分类 · 日期 */
+.qw-meta {
+  flex: none;
+  font-size: 11px;
+  color: var(--qw-fg-dim);
+  white-space: nowrap;
+}
+
+.qw-empty {
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--qw-fg-dim);
+}
+
+/* 滚动条（多行内容 / 结果列表）压细，避免破坏极简观感 */
+.qw-input::-webkit-scrollbar,
+.qw-results::-webkit-scrollbar,
+.qw-attachments::-webkit-scrollbar {
+  width: 4px;
+}
+.qw-input::-webkit-scrollbar-thumb,
+.qw-results::-webkit-scrollbar-thumb,
+.qw-attachments::-webkit-scrollbar-thumb {
+  background: var(--qw-scroll);
+  border-radius: 2px;
+}
+
+/* ============================================================================
+   v69 附件预览栏（粘贴截图 / 拖入图片与 PDF）
+   ----------------------------------------------------------------------------
+   视觉上完全沿用 v61 的「纯白 + 中性灰」语言：分隔线用 --qw-sep，零彩色。
+   唯一一处例外是删除按钮 hover 变红 —— 与 .error 同源，属于功能性提示。
+
+   为什么用 flex-wrap 而不是横向滚动条：悬浮窗宽度是固定 640，横向滚动需要
+   用户去滚一条极细的滚动条（难命中），而换行只需要再看一眼下方一行即可，
+   并且换行后高度由 syncHeight 自动跟上（窗口会顺势长高，不会截断）。
+   ============================================================================ */
+.qw-attachments {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--qw-sep);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+  max-height: 200px;
+  overflow-y: auto;
+  -webkit-app-region: no-drag; /* 附件区可点击（移除/预览），不参与窗口拖动 */
+}
+
+.qw-attachments[hidden] {
+  display: none;
+}
+
+/* 单个附件的外壳：只负责定位 ✕；刻意不设 overflow:hidden，
+   否则右上角外挂的删除按钮会被裁掉半截 */
+.qw-att {
+  position: relative;
+  flex: none;
+}
+
+/* ---- 图片：54px 方缩略图，圆角 + 淡边框（纯展示，不挂点击） ---- */
+.qw-att-img {
+  display: block;
+  width: 54px;
+  height: 54px;
+  object-fit: cover;
+  border: 1px solid var(--qw-border);
+  border-radius: 8px;
+  background: #f6f7f9;
+}
+
+/* ---- 文件（PDF 等）：紧凑胶囊 [📄 文件名.pdf  ·  大小] ---- */
+.qw-att-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--qw-border);
+  border-radius: 8px;
+  background: #f7f8fa;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.qw-att-file:hover {
+  border-color: var(--qw-border-strong);
+  background: #f2f4f7;
+}
+
+.qw-att-ico {
+  flex: none;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.qw-att-name {
+  min-width: 0;
+  font-size: 12px;
+  color: var(--qw-fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qw-att-size {
+  flex: none;
+  font-size: 10.5px;
+  color: var(--qw-fg-dim);
+}
+
+/* ---- 半透明 ✕ 删除按钮（挂在每张卡片右上角） ---- */
+.qw-att-del {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: #5b6472;
+  font-family: inherit;
+  font-size: 10.5px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.72;
+  transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.qw-att-del:hover {
+  opacity: 1;
+  background: var(--qw-err);
+  border-color: var(--qw-err);
+  color: #fff;
+}
+
+/* ---- 拖拽悬停：微弱虚线高亮边框 ----
+   边框仍是 1px，只把线型从 solid 换成 dashed —— 尺寸分毫不动，不会引起重排抖动。
+   底色一并压浅一档，在纯白壁纸上也看得出「这里能放」。 */
+/* v76.40：速查小抄命中分词高亮 —— 软黄底 + 继承字色，不破坏「纯白极简」轮廓 */
+.qw-text mark {
+  background: #fff3bf;
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.qw-card.dragover {
+  border-style: dashed;
+  border-color: var(--qw-border-strong);
+  background: #fafbfc;
+}
+
+/* ---- v76.49 Apple 右侧分栏预览 ----
+   悬停/方向键落到多行或长文本记录时，在卡片右侧并排滑出；
+   单行短记录自动收起（display 由 hidden 属性控制，无过渡动画 ——
+   窗口尺寸要靠 syncHeight 同步，过渡动画会让量到的尺寸是动画中途值）。 */
+.qw-preview {
+  /* v76.85：定宽不伸缩 —— 与 .qw-card 一起把总宽锁成 18+604+7+340+18 = 987 */
+  flex: 0 0 340px;
+  width: 340px;
+  max-height: 420px;
+  /* 滚动交给内部的 .qw-preview-text（脚部必须常驻，不能被整框滚走） */
+  overflow: hidden;
+  margin: 18px 18px 18px 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(252, 252, 253, 0.92);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 10px 32px rgba(15, 23, 42, 0.14);
+  font-size: 13px;
+  line-height: 1.65;
+  color: #1f2937;
+  white-space: pre-wrap;
+  /* v76.74：预览改为「正文块 + 可选图片胶囊」两段式，纵向排列。
+     ⛔ 必须 stretch（默认）：flex-start 会让正文 div 宽度变成 max-content，
+        长文本不换行、直接横向溢出预览框。胶囊自己用 align-self 靠左。 */
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow-wrap: anywhere;
+}
+
+
+/* v76.75：`.qw-preview` 在 v76.74 改成 display:flex 后，作者样式盖掉了
+   UA 的 `[hidden] { display: none }` → 没有预览内容时仍画出一条 340px 空白圆角框
+   （用户真机截图里的"右侧空白长条"）。这里补回 hidden 语义。 */
+.qw-preview[hidden] {
+  display: none;
+}
+
+/* ============================================================================
+   v76.74 右侧预览：正文块 + Apple 风格「图片」纯文字胶囊
+   ----------------------------------------------------------------------------
+   硬性口径（任务书）：**框内只有"图片"两个字**，不许 emoji / 图标；
+   颜色用 Apple 系统蓝 #007AFF，浅色预览底板上要一眼看清。
+   ⛔ 胶囊挂在正文**下方独立一行**（父容器已改 flex column + align-items:stretch），
+      所以正文多长都不会把胶囊挤到同一行末尾。
+   ============================================================================ */
+/* v76.86：预览 = 纯文字的「5 行可视窗口」（不是截断）。
+   ----------------------------------------------------------------------------
+   沿革：
+     · v76.84 用 -webkit-line-clamp 把第 5 行之后直接砍掉 + `…`，全文永远看不到；
+     · v76.85 改成 5 行高 + 内部滚动，但把 [图片] 胶囊塞在同一个 body 里；
+     · v76.86 **移除脚部** —— 图片改走左侧徽标 → 顶层 Quick Look，
+       预览窗只负责"读长文本/长代码"。
+   结构：.qw-preview-body（纵向 flex）→ .qw-preview-text（5 行高 + 滚动）
+   ⛔ 滚动条要"极细半透明"：scrollbar-width: thin + 4px 的 ::-webkit-scrollbar，
+      不要用默认 15px 灰条（在 340px 的窄栏里非常突兀）。
+   ============================================================================ */
+.qw-preview-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;   /* flex 子项允许收缩，否则 overflow 不生效 */
+  flex: 1 1 auto;
+}
+
+.qw-preview-text {
+  /* 5 行 = 1.65(line-height) × 5；超过就在本区域内滚动，外框不再长高 */
+  max-height: calc(1.65em * 5);
+  overflow-y: auto;
+  overflow-x: hidden;
+  white-space: pre-wrap;
+  word-break: break-word;
+  /* v76.85：允许鼠标划选复制局部命令（body 上是 user-select:none，这里必须显式放开） */
+  user-select: text;
+  cursor: text;
+  padding-right: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 23, 42, 0.22) transparent;
+}
+
+.qw-preview-text::-webkit-scrollbar {
+  width: 4px;
+}
+
+.qw-preview-text::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.qw-preview-text::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.22);
+  border-radius: 2px;
+}
+
+.qw-preview-text::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.38);
+}
+
+/* v76.86：`.qw-preview-footer` 与 `.qw-img-pill` 已整体删除。
+   图片不再出现在右侧预览里 —— 改为左侧徽标（.qw-badge.has-image）→ 顶层 Quick Look。
+   ⛔ 别复活这两个类：预览窗现在的唯一职责是"读长文本/长代码"。 */
+
+
+/* ============================================================================
+   v76.84 返工：**撤销 v76.83 的「合并成一张卡片」**
+   ----------------------------------------------------------------------------
+   v76.83 错在哪（实机验收结论）：
+     ① `align-items: stretch` 把两块强行等高 —— 右侧遇到长脚本就撑到半屏，
+        左侧列表被一并扯成巨大白板；右侧只有一行字时又被左侧拉高，底部一大片空白；
+     ② `.has-preview` 砍掉内侧圆角 → 两个直角隔着透明缝隙相对，非常难看。
+   现在的口径（回到 v76.49 的形态，只把间距调紧凑）：
+     · 左右各自完整四角圆角 + 独立边框 + 柔和阴影，各自按内容自适应高度；
+     · 顶部对齐（flex-start），谁也不拉高谁；
+     · 间距 7px：卡片右外边距归零，呼吸感统一交给 .qw-wrap 的 gap（原先是 18px 空白）。
+   ⛔ 别再给 .qw-card 加 align-self: stretch，也别再砍圆角 —— 这两条是上一轮的事故源。
+   ============================================================================ */
+.qw-wrap {
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.qw-card {
+  /* 右外边距归零：与预览之间的 7px 由 .qw-wrap 的 gap 统一给出 */
+  margin: 18px 0 18px 18px;
+}
+
+/* ---- v76.84 全局行内代码（快捷打卡列表 / 预览正文） ----
+   与思维导图、主窗口 .inline-code 同一套口径：等宽字体 + 2px 5px + 4px 圆角 + 极淡灰底。 */
+code.inline-code {
+  font-family: 'JetBrains Mono', 'Cascadia Mono', 'Cascadia Code', 'Fira Code', 'SF Mono', 'Consolas', 'Segoe UI Mono', monospace !important;
+  font-size: 0.88em;
+  font-weight: 450;
+  line-height: 1.45;
+  letter-spacing: 0;
+  padding: 1.5px 5.5px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  color: #1f2328;
+  /* 行内代码不参与 pre-wrap 的换行节奏破坏：允许在内部任意断行，防止长命令撑破预览 */
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* v1.0 · en-US Phase 1 anti-overflow polish (zh-CN untouched) */
+html[lang='en-US'] .qw-badge {
+  min-width: 48px;
+  padding: 1px 7px;
+  letter-spacing: 0.1px;
+}
+
+html[lang='en-US'] .qw-meta {
+  max-width: 148px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* v1.0 · en-US 字体栈与字号补偿（与主窗口对齐，zh-CN 零影响） */
+html[lang='en-US'] body {
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', 'Inter', -apple-system, BlinkMacSystemFont, 'Microsoft YaHei UI', sans-serif;
+  font-size: 14.5px;
+}
+
+html[lang='en-US'] .qw-input {
+  font-size: 15px;
+}
+
+@font-face {
+  font-family: 'Inter';
+  src: url('./assets/fonts/InterVariable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+html[lang='en-US'] body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', sans-serif;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+}

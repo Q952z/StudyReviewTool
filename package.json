@@ -1,0 +1,44 @@
+{
+  "name": "study-review-tool",
+  "version": "1.0.0",
+  "description": "Local-first AI learning review & FSRS spaced-repetition desktop app with interactive mind maps and Obsidian sync",
+  "main": "./out/main/index.js",
+  "author": "Q952z",
+  "license": "MIT",
+  "homepage": "https://github.com/Q952z/StudyReviewTool",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Q952z/StudyReviewTool.git"
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "preview": "electron-vite preview",
+    "start": "electron-vite preview",
+    "build": "electron-vite build",
+    "pack:dir": "npm run build && electron-builder --dir",
+    "dist:win": "npm run build && electron-builder --win",
+    "dist:mac": "npm run build && electron-builder --mac --arm64 --x64 --publish never",
+    "pack": "npm run build && electron-builder --dir",
+    "build:win": "npm run build && electron-builder --win"
+  },
+  "dependencies": {
+    "better-sqlite3": "13.0.3",
+    "dotenv": "17.4.2",
+    "jszip": "3.10.1",
+    "mammoth": "^1.8.0",
+    "markmap-lib": "0.18.12",
+    "markmap-view": "0.18.12",
+    "pdf-parse": "^1.1.1",
+    "qrcode": "^1.5.4",
+    "ts-fsrs": "^6.0.1"
+  },
+  "devDependencies": {
+    "electron": "43.4.1",
+    "electron-builder": "26.15.3",
+    "electron-vite": "5.0.0",
+    "lucide-static": "^1.41.0",
+    "png-to-ico": "^3.0.2",
+    "sharp": "^0.35.4",
+    "vite": "7.3.6"
+  }
+}

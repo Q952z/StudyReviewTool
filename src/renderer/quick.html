@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- 安全策略：与主界面一致，只允许加载本应用自己的脚本和样式 -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: appimg:; connect-src 'self'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title data-i18n="quick.windowTitle">快捷打卡</title>
+    <!-- 页面本身全透明：窗口做成 transparent，只让中间那张圆角卡片可见 -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        overflow: hidden;
+        height: 100%;
+      }
+    </style>
+  </head>
+
+  <body spellcheck="false" autocorrect="off" autocapitalize="off">
+    <!-- 极简单行输入条（Spotlight / Raycast 风格）：
+         普通模式 = 打卡（Enter 保存）；
+         速查模式 = 输入以 ? 开头，向下展开避坑小抄结果卡（↑↓ 选择，Enter 复制）；
+         v69 = 输入框下方可挂附件预览栏（粘贴截图 / 拖入图片与 PDF） -->
+    <div class="qw-wrap" id="qw-wrap">
+      <div class="qw-card" id="qw-card">
+      <div class="qw-row">
+        <!-- v61：去掉左侧 Emoji 图标容器，输入框直接靠左对齐，光标从卡片内边距处起笔 -->
+        <textarea
+          id="qw-input"
+          class="qw-input"
+          rows="1"
+          spellcheck="false"
+          autocorrect="off"
+          autocapitalize="off"
+          autocomplete="off"
+          aria-label="快捷打卡输入框"
+          data-i18n-aria="quick.inputAria"
+          placeholder=""
+        ></textarea>
+        <!-- 反馈徽标：默认为空（不再常驻「Enter 保存」角标），只在复制/保存/报错时短暂出现 -->
+        <div class="qw-hint" id="qw-hint"></div>
+      </div>
+      <!-- v69 附件预览栏：粘贴的截图 / 拖入的图片（缩略图）与 PDF（胶囊）在此成列，
+           每项右上角带 ✕ 可单独移除。无附件时整块 hidden，卡片回落到极简单条 -->
+      <div class="qw-attachments" id="qw-attachments" hidden></div>
+      <div class="qw-results" id="qw-results" hidden></div>
+      </div>
+      <!-- v76.49 Apple 右侧分栏预览：长/多行记录悬停或方向键选中时滑出，展示全文 -->
+      <aside class="qw-preview" id="qw-preview" hidden></aside>
+    </div>
+
+    <script type="module" src="./src/quick.js"></script>
+  </body>
+</html>

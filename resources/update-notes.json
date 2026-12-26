@@ -1,0 +1,44 @@
+{
+  "version": "1.0.0",
+  "date": "2026-12-23",
+  "zh": {
+    "headline": "StudyReviewTool v1.0.0 开源首发：本地优先 AI 学习复盘、三布局交互思维导图与 FSRS 记忆复习桌面端",
+    "items": [
+      {
+        "tag": "new",
+        "title": "全链路本地优先复盘与三布局交互思维导图",
+        "desc": "支持每日学习记录、AI 自动提炼与手动总结、向右树 / 左右平衡 / 向下组织图三种导图布局、高清 PNG 导出与多维度历史回顾。"
+      },
+      {
+        "tag": "improve",
+        "title": "12 个高内聚模块化渲染层架构与 FSRS 记忆引擎",
+        "desc": "内置 ts-fsrs 科学间隔重复调度、单文件随身离线复习包、年度热力图仪表盘及单向只读镜像 Obsidian 知识库同步。"
+      },
+      {
+        "tag": "fix",
+        "title": "跨平台数据目录解耦与全本地隐私安全保护",
+        "desc": "全部数据库、Markdown 备份与附件完全存储于本地应用数据目录，支持环境变量自定义路径与多套浅/深色主题无缝切换。"
+      }
+    ]
+  },
+  "en": {
+    "headline": "StudyReviewTool v1.0.0 Initial Open-Source Release: Local-First AI Learning Review, Multi-Layout Mind Maps & FSRS Memory Engine",
+    "items": [
+      {
+        "tag": "new",
+        "title": "Local-First Daily Review & Interactive 3-Layout Mind Maps",
+        "desc": "Capture daily notes with optional AI summarization, switch seamlessly across Right Tree, Balanced, and Org-Chart mind map layouts, export high-DPI PNGs, and browse weekly/monthly/yearly history."
+      },
+      {
+        "tag": "improve",
+        "title": "Modular 12-Domain Renderer Architecture & FSRS Spaced Repetition",
+        "desc": "Powered by ts-fsrs scheduling, standalone offline HTML review packs, annual activity heatmap dashboard, and one-way incremental Obsidian Vault sync."
+      },
+      {
+        "tag": "fix",
+        "title": "Cross-Platform Local Storage & Privacy-First Defaults",
+        "desc": "Stores SQLite databases, Markdown backups, and attachments strictly on your local machine with configurable environment overrides and light/dark theme support."
+      }
+    ]
+  }
+}

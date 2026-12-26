@@ -1,0 +1,1277 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- 安全策略：只允许加载本应用自己的脚本和样式 -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: appimg: blob:; connect-src 'self' ws: http://localhost:*"
+    />
+    <!-- v76 移动端 PWA：视口覆盖安全区 + 禁用双击缩放 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <!-- iOS 添加到主屏幕 → 全屏沉浸运行（无顶部网址栏与底部工具栏） -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="StudyReviewTool" />
+    <meta name="application-name" content="StudyReviewTool" />
+    <meta name="theme-color" content="#7c3aed" />
+    <meta name="format-detection" content="telephone=no" />
+    <title>StudyReviewTool</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+
+  <body class="app-booting" spellcheck="false" autocorrect="off" autocapitalize="off">
+  <!-- v76.16 首屏骨架：手机端在鉴权完成前盖住主界面（杜绝"先闪主界面再弹锁"）。
+       桌面端 CSS 直接 display:none，永远看不到它。 -->
+  <div id="boot-splash" class="boot-splash" aria-hidden="true"><i class="boot-splash-gem"></i></div>
+
+    <!-- ==================== 彩蛋动画条（替代原系统菜单栏位置） ==================== -->
+    <!-- Chrome 断网页面风格：静态站立的灰色像素小恐龙 + 沙漠地面线 + 仙人掌剪影 -->
+    <div class="dino-bar" aria-hidden="true">
+      <div class="dino-ground"></div>
+      <div class="dino-cactus"></div>
+      <div class="dino-cactus far"></div>
+      <div class="pixel-dino"></div>
+    </div>
+
+    <!-- ==================== 顶栏 ==================== -->
+    <header class="topbar">
+
+      <!-- v76.2 移动端极简顶栏：大字日期「9月20日 周日」（桌面端 CSS 隐藏） -->
+      <span id="mobile-date-label" class="mobile-date-label">—</span>
+
+      <div class="date-nav">
+        <button id="btn-prev-day" data-i18n-title="nav.prevDayTitle">◀</button>
+        <span id="current-date" class="date-text">—</span>
+        <button id="btn-next-day" data-i18n-title="nav.nextDayTitle">▶</button>
+        <button id="btn-today" class="btn-ghost" data-i18n="common.today">今天</button>
+        <button id="btn-pick-date" aria-label="选择日期" data-i18n-aria="nav.datePickerAria"><span data-icon="calendar-days"></span></button>
+        <input type="date" id="date-picker" class="hidden"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+        <!-- 连击徽章：streak>0 时显示，streak=0 时整段 hidden 隐藏（零压力原则） -->
+        <span id="streak-badge" class="streak-badge hidden">
+          <span class="streak-flame">🔥</span><span class="streak-text"><span id="streak-pre">连续 </span><strong id="streak-count">0</strong><span id="streak-post"> 天</span></span>
+        </span>
+      </div>
+
+      <div class="search-box" id="search-box">
+        <button id="btn-search-toggle" type="button" class="search-toggle-btn" title="搜索记录 / 总结 / 要点" data-i18n-title="nav.searchTitle" aria-label="展开搜索" data-i18n-aria="nav.searchToggleAria" aria-expanded="false"><span data-icon="search"></span></button>
+        <input id="global-search" type="text" placeholder="搜索记录 / 总结 / 要点…" data-i18n-placeholder="nav.searchAllPlaceholder" autocomplete="off"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+        <div id="search-results" class="search-results hidden"></div>
+      </div>
+
+      <nav class="tabs">
+        <button id="tab-main" class="tab active" data-i18n="nav.tabToday">今日复盘</button>
+        <button id="tab-history" class="tab" data-i18n="nav.tabHistory">历史回顾</button>
+        <button id="tab-dashboard" class="tab" data-i18n="nav.tabDashboard">仪表盘</button>
+        <button id="tab-memory" class="tab" data-i18n="nav.tabReview">记忆复习</button>
+      </nav>
+
+      <button id="btn-settings" class="btn-settings"><span data-icon="settings"></span> <span data-i18n="nav.settingsBtn">设置</span></button>
+    </header>
+
+    <!-- ==================== 视图一：今日复盘 ==================== -->
+    <div id="view-main" class="view">
+      <main class="layout">
+      <!-- 左列 -->
+      <section class="left-col">
+        <!-- 输入区 -->
+        <div class="card input-card">
+          <h2><span data-icon="pencil"></span> <span id="input-card-title" data-i18n="today.composerTitle">记下今天的想法</span></h2>
+          <!-- v1.0：一体化圆角大输入盒（内嵌顶部附件预览区 + 纯打字区 + 底部左右分栏工具栏） -->
+          <div id="unified-composer" class="unified-composer">
+            <div id="image-drop-area" class="composer-attachments">
+              <div id="image-thumbs" class="image-thumbs hidden"></div>
+              <div id="file-chips" class="file-chips hidden"></div>
+            </div>
+            <textarea
+              id="input-text"
+              rows="6"
+              maxlength="8000"
+              placeholder="记下今天的想法..."
+             spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
+            <div class="char-counter" id="char-counter">0 / 8000</div>
+            <div class="input-actions" style="position: relative;">
+              <!-- Combo +1 浮动层：保留空锚点兼容既有结构 -->
+              <div id="combo-popup-layer" class="combo-popup-layer" aria-hidden="true"></div>
+              <!-- v76.2 移动端：从相册选图（桌面端 CSS 隐藏；仅收图片，不收文档） -->
+              <button id="btn-pick-photo" class="btn-pick-photo" type="button"><span data-icon="paperclip"></span> <span data-i18n="today.pickPhotoBtn">从相册选图</span></button>
+              <input type="file" id="mobile-photo-input" accept="image/*" multiple hidden  spellcheck="false" autocorrect="off" autocapitalize="off" />
+              <!-- v1.0：左侧极简 + 选择本地图片/文件（唤起系统原生资源管理器，100% 复用拖拽导入链路） -->
+              <button id="btn-composer-attach" class="btn-ghost composer-attach-btn" type="button" title="添加图片或文件（支持拖拽与粘贴）" aria-label="添加图片或文件" data-i18n-title="today.attachFileTitle" data-i18n-aria="today.attachFileAria"><span data-icon="plus"></span></button>
+              <input type="file" id="composer-file-input" multiple hidden accept="image/*,.svg,.txt,.md,.pdf,.docx,.js,.ts,.py,.sh,.json,.sql,.yaml,.yml,.css,.html,.xml,.ini,.conf,.log,.csv,.java,.c,.cpp,.h,.hpp,.go,.rs,.rb,.php,.toml" spellcheck="false" autocorrect="off" autocapitalize="off" />
+              <button id="btn-toggle-save-meta" class="btn-ghost"><span data-icon="tag"></span> <span data-i18n="today.catBtn">分类</span></button>
+              <button id="btn-claude" class="btn-ghost"><span class="claude-word">Claude</span><span class="btn-suffix">总结</span></button>
+              <button id="btn-generate" class="btn-ghost"><span class="ds-word">DeepSeek</span><span class="btn-suffix">总结</span></button>
+              <button id="btn-cancel-generate" class="btn-ghost" hidden><svg class="btn-inline-ico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.8"/></svg><span data-i18n="today.cancelGenBtn">取消</span></button>
+              <button id="btn-save-only" class="btn-primary"><span data-icon="arrow-up"></span> <span data-i18n="today.btnSaveOnly">仅保存</span></button>
+              <span id="ai-status" class="status" hidden aria-hidden="true"></span>
+            </div>
+          </div>
+
+          <!-- 仅保存时手动分类/标签（v1.0：视觉交互升级为 Apple 风级联浮层，原生 select 保留隐藏做状态与兼容锚点） -->
+          <div id="save-meta-row" class="save-meta-row hidden">
+            <span class="meta-step-label" data-i18n="today.catLabel">分类</span>
+            <select id="save-category" class="meta-select"></select>
+            <input id="save-category-new" class="meta-new-input hidden" maxlength="20" placeholder="输入新分类名后回车" data-i18n-placeholder="today.newCatInputPlaceholder"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+            <button id="btn-clear-category" class="btn-clear-category">✖</button>
+            <span id="save-tag-wrap" class="meta-tag-wrap hidden">
+              <span class="meta-step-label" data-i18n="today.tagLabel">标签</span>
+              <select id="save-tag" class="meta-select"></select>
+              <input id="save-tag-new" class="meta-new-input hidden" maxlength="30" placeholder="输入新标签名后回车" data-i18n-placeholder="today.newTagInputPlaceholder"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+            </span>
+            <span id="save-meta-hint" class="meta-hint"></span>
+          </div>
+
+          <!-- v1.0：永久隐藏并锁定为「仅留存附件（不发 AI）」，保留隐藏 DOM 兼容历史门禁 -->
+          <div id="image-mode-row" class="image-mode-row hidden" aria-hidden="true">
+            <label class="settings-row image-mode-option" title="需服务商支持视觉模型，不支持时自动转为仅留存" data-i18n-title="today.imageModeVisionTitle">
+              <input type="radio" name="image-mode" value="vision"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+              <span><span data-i18n="today.imageModeVision">🤖 AI 辅助理解图片</span><span class="image-mode-sub" data-i18n="today.imageModeVisionSub">（需服务商支持）</span></span>
+            </label>
+            <label class="settings-row image-mode-option" title="图片不发 AI，总结只基于文字" data-i18n-title="today.imageModeKeepTitle">
+              <input type="radio" name="image-mode" value="keep" checked  spellcheck="false" autocorrect="off" autocapitalize="off" />
+              <span><span data-icon="paperclip"></span> <span data-i18n="today.imageModeKeep">仅留存附件</span><span class="image-mode-sub" data-i18n="today.imageModeKeepSub">（不发 AI）</span></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 记录列表 -->
+        <!-- v76.45：id 供跨天迁移的事件委托使用（卡片容器必须永不销毁） -->
+        <div class="card records-card" id="records-card">
+          <h2>
+            <!-- v76.87：数字拆成独立子节点，供 rollTo 单独滚动；外层 #records-title 仍是「点击整天批量迁移」的锚点 -->
+            <span id="records-title">已保存的记录（共 <span id="records-title-count">0</span> 条）</span><!-- 紧跟标题，低调小按钮：避免被误当成「删除某一条」的常规入口 --><button id="btn-batch-cat" class="btn-batch-cat-inline hidden"><span data-icon="tag"></span> <span data-i18n="today.btnBatchCat">统一设置分类/标签</span></button><button id="btn-delete-day" class="btn-delete-day-inline hidden"><span data-icon="trash-2"></span> <span data-i18n="today.btnDeleteDay">删除当天记录</span></button>
+          </h2>
+          <div id="records-list">
+            
+          </div>
+          <button type="button" class="scroll-latest-pill" hidden data-i18n="today.scrollLatest">↑ 回到最新</button>
+        </div>
+      </section>
+
+      <!-- 分栏拖拽条：拖动可调整左右宽度 -->
+      <div id="col-divider"></div>
+
+      <!-- 右列：思维导图 -->
+          <section class="right-col">
+            <div id="mindmap-card" class="card mindmap-card">
+              <h2 class="mindmap-header">
+                <span><span data-icon="git-branch"></span> <span data-i18n="today.mindmapHeader">思维导图</span><span id="mindmap-review-badge" class="mm-review-badge hidden"></span> <span class="hint" id="mindmap-hint"></span></span>
+                <span class="mindmap-header-btns">
+                  <button id="btn-export-mindmap" class="btn-ghost"><span data-icon="camera"></span> <span data-i18n="today.btnExportPng">导出图片</span></button>
+                  <button id="btn-mindmap-fullscreen" class="btn-ghost"><span data-icon="maximize"></span> <span data-i18n="today.btnFullscreen">全屏</span></button>
+                </span>
+              </h2>
+              <!-- v76.77：今日复盘的单日记录量小，分类标签筛选属于高冗余低实用；
+                   整块移除（渲染分支同步停用），把这一行纵向高度还给画布。 -->
+              <div id="mindmap-container"></div>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- ==================== 视图二：历史回顾 ==================== -->
+      <div id="view-history" class="view hidden">
+        <div class="history-toolbar card">
+          <div class="history-toolbar-row">
+          <span class="toolbar-label" data-i18n="history.toolbarLabel">查看方式</span>
+          <select id="history-mode">
+            <option value="week" data-i18n="history.modeWeek">按周</option>
+            <option value="month" data-i18n="history.modeMonth">按月</option>
+            <option value="year" data-i18n="history.modeYear">按年</option>
+          </select>
+
+          <!-- 周模式：选任意一天，自动定位到它所在的那一周（周一~周日）。
+               v76.7 起输入框**不再显示单日**，而是显示整周区间「YYYY-MM-DD ~ YYYY-MM-DD」
+               （由 attachDatePicker 的 displayValue 选项格式化，见 ui.js）。
+               内部锚点仍是那一天的日期 —— 区间里的第一天，computeHistoryRange() 按它算周界。 -->
+          <input type="date" id="history-week-date" class="history-input"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+          <!-- 月模式 -->
+          <input type="month" id="history-month" class="history-input hidden"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+          <!-- 年模式 -->
+          <select id="history-year" class="history-input hidden"></select>
+
+          <!-- v76.7：蓝色「查询」按钮已物理移除。
+               大前提：v72 就给三个选择器（查看方式 / 周日期 / 月份 / 年份）都绑了 change →
+               scheduleHistoryAutoQuery() 防抖自动重查；v76.5 又补了「选完即闭 + 切模式收浮层」。
+               也就是说这个按钮在正常操作路径上**永远点不到、也永远不需要点**，
+               留着只占位并暗示"还得手动查一下"，与「即选即查」的体验相矛盾。
+               原绑定 `$('#history-query').addEventListener('click', ...)` 一并删除。
+               需要手动兜底刷新时：`loadHistory()` 仍可从别处（切换 Tab / 删总结后重画）调用。 -->
+
+          <span class="toolbar-divider"></span>
+
+          <!-- 查看方式切换：v1.0 顺序调整为 时间线 → 思维导图 → 周期总结 → 行动建议，默认时间线 -->
+          <div class="seg" id="history-view-switch">
+            <button class="seg-btn active" data-view="timeline"><span data-icon="clock"></span> <span data-i18n="history.viewTimeline">时间线</span></button>
+            <button class="seg-btn" data-view="mindmap"><span data-icon="git-branch"></span> <span data-i18n="history.viewMindmap">思维导图</span></button>
+            <button class="seg-btn" data-view="summaries"><span data-icon="clipboard-list"></span> <span data-i18n="history.viewSummaries">周期总结</span></button>
+            <button class="seg-btn" data-view="actions"><span data-icon="target"></span> <span data-i18n="history.viewActions">行动建议</span></button>
+          </div>
+          <!-- v76.83：两个按钮 → 单个 Apple/Tesla 风格胶囊，点一下箭头翻转；v1.0 置第一行最右侧 -->
+          <div id="timeline-sort">
+            <button type="button" class="tl-sort-btn" data-sort="desc" aria-label="当前：新到旧，点击切换为旧到新" data-i18n-aria="history.sortDescAria">
+              <span class="tl-sort-arrow" aria-hidden="true">↓</span><span class="tl-sort-text" data-i18n="history.sortNew">新</span>
+            </button>
+          </div>
+          </div>
+
+          <!-- v1.0：标签区升级为独立满宽第二行；保留隐藏 #history-tag-sep 兼容既有门禁锚点 -->
+          <span class="toolbar-divider v-sep hidden" id="history-tag-sep" aria-hidden="true"></span>
+
+          <div id="history-tagcloud" class="history-tagcloud hidden"></div>
+        </div>
+
+        <div id="history-body">
+          <!-- 行动建议：AI 提炼当前周期的可执行行动点 / 避坑反思 / 待验证问题，卡片看板 + 勾选完成 -->
+          <div id="history-actions" class="history-body-pane hidden"></div>
+          <!-- 大纲笔记：分类 → 标签 → 要点，可折叠，可追溯原始记录（已由「行动建议」取代，保留容器以防旧引用报错） -->
+          <div id="history-outline" class="history-body-pane card hidden"></div>
+          <!-- 时间线：按日期排布，可切换排序 -->
+          <div id="history-timeline" class="history-body-pane"></div>
+          <!-- 思维导图：整个时间范围的知识树（工具按钮组与今日复盘严格同款） -->
+          <div id="history-mindmap-pane" class="history-body-pane hidden">
+            <div id="history-mindmap-card" class="card mindmap-card" style="height: 100%">
+              <h2 class="mindmap-header">
+                <span class="mm-header-title"><span data-icon="git-branch"></span> <span data-i18n="history.mindmapTitle">知识树</span> <span class="hint" id="history-mindmap-hint"></span></span>
+                <span class="mindmap-header-btns">
+                  <span class="mm-level-ctrl" id="mm-level-ctrl">
+                    <button id="btn-mm-expand-all" class="mm-level-pill mm-level-main"><svg class="btn-inline-ico" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5h3.5V6M6 13.5H2.5V10M13.5 2.5L9.2 6.8M2.5 13.5l4.3-4.3"/></svg><span data-i18n="history.expandAllBtn">全部展开</span></button>
+                    <button id="btn-mm-level-plus" class="mm-level-pill mm-level-step">＋</button>
+                    <button id="btn-mm-level-minus" class="mm-level-pill mm-level-step">−</button>
+                  </span>
+                  <button id="btn-history-export-mindmap" class="btn-ghost"><span data-icon="camera"></span> <span data-i18n="history.exportImgBtn">导出图片</span></button>
+                  <button id="btn-history-mindmap-fullscreen" class="btn-ghost"><span data-icon="maximize"></span> <span data-i18n="history.fullscreenBtn">全屏</span></button>
+                </span>
+              </h2>
+              <div id="history-mindmap-container" style="position:absolute; top:54px; left:16px; right:16px; bottom:16px;"></div>
+            </div>
+          </div>
+          <!-- 周期总结：独立查看入口，严格只展示「当前查看方式（周/月/年）+ 当前范围」的总结（v56） -->
+          <!-- v68：去掉多余的 .card 外框，与「行动建议」pane 结构一致（同为纯 .history-body-pane），
+               两页头部内边距归零 → 右上角主按钮的 x / y 完全重合，切换零位移 -->
+          <div id="history-period-summaries" class="history-body-pane hidden">
+            <div class="period-summary-head">
+              <div class="period-summary-head-text">
+                <h2><span data-icon="clipboard-list"></span> <span data-i18n="history.periodTitle">周期总结</span></h2>
+                <p id="period-summary-subtitle" class="period-summary-subtitle" data-i18n="history.periodSubtitleDefault">选择周 / 月 / 年后查看已生成的总结</p>
+              </div>
+              <div class="period-summary-actions">
+                <!-- v67：从顶栏移入内容区右上角（顶栏不再因它出现/消失而位移），样式 1:1 对齐「行动建议」主按钮 -->
+                <!-- v68：只保留这一枚主按钮 —— 「复制最新 / 导出 Markdown」与下方卡片内自带操作重复，已删除 -->
+                <button id="history-claude" class="btn-ghost period-summary-claude-btn"><span class="claude-word">Claude</span><span class="btn-suffix" data-i18n="common.summaryWord">总结</span></button>
+                <!-- v76.31：原来这里是 v68 的隐形对齐占位（本页没有次级按钮，用隐形按钮补平两页宽度差）；
+                     现在升级为**真的**「用DeepSeek总结」按钮 —— 与行动建议页的次级按钮同位同级，
+                     两页排版天然对齐，占位机制就此退役。点击直接调 API 生成并保存，跳过复制弹窗。 -->
+                <button id="history-deepseek" class="btn-ghost period-summary-deepseek-btn"><span class="ds-word">DeepSeek</span><span class="btn-suffix" data-i18n="common.summaryWord">总结</span></button>
+              </div>
+            </div>
+            <div class="period-summary-section">
+              <h3 data-i18n="history.periodCurrentHeading">当前所选周期</h3>
+              <div id="period-summary-current"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 视图三：仪表盘 ==================== -->
+      <div id="view-dashboard" class="view hidden">
+        <!-- 未提炼知识点警告横幅（N 条裸文本记录，动态渲染） -->
+        <div id="dash-warn-banner" class="dash-warn-banner hidden"></div>
+
+        <!-- 顶部 4 大核心指标卡片 -->
+        <div class="dash-stats-row">
+          <div class="dash-stat card dash-stat-clickable" id="dash-due-card" role="button" tabindex="0" title="点击进入记忆复习" data-i18n-title="dashboard.dueCardTitle">
+            <div class="dash-stat-num" id="dash-due-review">—</div>
+            <div class="dash-stat-label"><svg class="dash-ico dash-ico-due" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span data-i18n="dashboard.dueLabel">今日待复习</span></div>
+          </div>
+          <div class="dash-stat card">
+            <div class="dash-stat-num" id="dash-total-days">—</div>
+            <div class="dash-stat-label"><svg class="dash-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="16" rx="3"/><path d="M8 2.8v3.2M16 2.8v3.2M3.5 9.5h17"/><path d="M8.5 14h2M13.5 14h2M8.5 17.2h2"/></svg><span data-i18n="dashboard.totalDaysLabel">总记录天数</span></div>
+          </div>
+          <div class="dash-stat card">
+            <div class="dash-stat-num" id="dash-points">—</div>
+            <div class="dash-stat-label"><svg class="dash-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.47c.72.66 1.15 1.57 1.25 2.53h5.5c.1-.96.53-1.87 1.25-2.53A6 6 0 0 0 12 3Z"/></svg><span data-i18n="dashboard.pointsLabel">累计知识点</span></div>
+          </div>
+          <div class="dash-stat card">
+            <div class="dash-stat-num" id="dash-week">—</div>
+            <div class="dash-stat-label"><svg class="dash-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 19v-5"/><path d="M12 19V9"/><path d="M18 19V5"/><path d="M3.5 19h17"/></svg><span data-i18n="dashboard.weekLabel">本周复盘天数</span></div>
+          </div>
+        </div>
+
+        <!-- 打卡热力图（近一年，GitHub 风格） -->
+        <div class="card dash-card">
+          <h2 class="dash-heatmap-title">
+            <span data-i18n="dashboard.heatmapTitle">🔥 年度打卡热力图</span>
+            <select id="dash-year" class="dash-year-select"></select>
+          </h2>
+          <div class="dash-heatmap-wrap" id="dash-heatmap-wrap">
+            <canvas id="dash-heatmap"></canvas>
+            <div id="dash-heatmap-tooltip" class="dash-heatmap-tooltip hidden"></div>
+          </div>
+        </div>
+
+        <!-- 分类分布环形图 + 高频标签 -->
+        <div class="dash-charts-row">
+          <div class="card dash-card">
+            <h2 class="dash-card-heading-ico"><svg class="dash-ico dash-ico-heading" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M21 12A9 9 0 0 0 12 3v9h9Z"/></svg><span data-i18n="dashboard.donutTitle">知识点分布</span></h2>
+            <div class="dash-donut-wrap"><canvas id="dash-category-chart" width="480" height="300"></canvas></div>
+          </div>
+          <div class="card dash-card">
+            <h2 class="dash-card-heading-ico"><svg class="dash-ico dash-ico-heading" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.83 8.83a2 2 0 0 0 2.83 0l7.17-7.17a2 2 0 0 0 0-2.83l-8.83-8.83Z"/><circle cx="7.5" cy="7.5" r="1.4" fill="currentColor" stroke="none"/></svg><span data-i18n="dashboard.tagRankTitle">高频标签</span></h2>
+            <div id="dash-tag-list" class="dash-tag-list"></div>
+          </div>
+        </div>
+      </div>
+
+    <!-- ==================== 视图四：记忆复习（v75 艾宾浩斯间隔复习） ====================
+         设计语言：Apple HIG 的柔和层次 + Tesla 信息条的极简克制。
+         结构只有三层：顶部状态条 / 中间 3D 翻卡舞台（含完成态与空态）/ 底部按键提示。 -->
+    <div id="view-memory" class="view hidden">
+      <div class="mm-wrap">
+
+        <!-- ---------- 顶部：极简状态条 ---------- -->
+        <div class="mm-statusbar">
+          <!-- v76.1 移动端沉浸式返回按钮：桌面端 CSS 隐藏，手机端进记忆复习时显示 -->
+          <button id="mm-mobile-back" class="mm-mobile-back" type="button" aria-label="返回今日复盘" data-i18n-aria="review.mobileBackAria">‹</button>
+          <!-- v76.95.9：顶部只留「一条进度条 + 百分比」——三项文字指标已全部下线，
+               白胶囊框也去掉；标签括号里的 (N) 才是唯一计数。 -->
+          <div class="mm-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+            <i id="mm-progress-fill"></i>
+          </div>
+          <span class="mm-progress-pct" id="mm-progress-pct">0%</span>
+
+        </div>
+
+        <!-- ---------- v76.95.7 分类标签栏 ----------
+             取消「全部」后，这里是唯一的分类入口：点哪个只刷哪个，
+             顶部三个数字与进度条都跟着当前分类走（见 mmRenderStats）。
+             导出 / 导入随身包只保留在「设置 → 手机端连接」，不再挤占顶部。 -->
+        <div class="mm-tagbar" id="mm-tagbar"></div>
+
+        <!-- ---------- 自由复习模式提示（v75.1）：评分只留痕、不改艾宾浩斯排期 ---------- -->
+        <div class="mm-freebadge hidden" id="mm-free-badge">
+          <span class="mm-free-dot" aria-hidden="true"></span>
+          <span class="mm-free-text" data-i18n="review.freeBanner">自由复习 · 评分不计入艾宾浩斯周期</span>
+          <button class="mm-free-exit" id="mm-free-exit" type="button" data-i18n="review.freeExit">退出</button>
+        </div>
+
+        <!-- ---------- 中间：3D 翻卡舞台 ---------- -->
+        <div class="mm-stage" id="mm-stage">
+
+          <!-- v76.95.8：卡外元信息行已删（与顶部统计栏重复）。卡内只保留素雅的一行
+               「2026-09-16 · 第 1 次复习」 -->
+          <!-- v76.96.0：单面直出 —— 打开即完整图文（有图左文右图 / 无图通栏），没有正反面 -->
+          <div class="mm-card hidden" id="mm-card" tabindex="0" aria-label="记忆复习卡片" data-i18n-aria="review.cardAria">
+            <div class="mm-face mm-card-body" id="mm-card-body">
+              <div class="mm-answer" id="mm-answer"></div>
+              <div class="mm-rating" id="mm-rating">
+                <button class="mm-rate mm-rate-forget" data-rating="1" type="button" data-i18n="review.rateAgain">忘记</button>
+                <button class="mm-rate mm-rate-fuzzy" data-rating="2" type="button" data-i18n="review.rateHard">模糊</button>
+                <button class="mm-rate mm-rate-master" data-rating="3" type="button" data-i18n="review.rateGood">掌握</button>
+              </div>
+              <!-- 「不再复习」= 软挂起（suspended=1）：卡片与历史原样保留，随时可在「已挂起」恢复 -->
+              <div class="mm-aside" id="mm-aside"></div>
+              <!-- v76.96.1 纯浏览模式（该分类今日待复习 = 0）：评分栏整体换成翻页栏，
+                   只翻不评、不写复习日志。与评分栏同位置，切换时不留跳变。 -->
+              <div class="mm-browsebar" id="mm-browsebar">
+                <button class="mm-browse-btn" id="mm-btn-prev" type="button" data-i18n="review.prevCard">上一张</button>
+                <button class="mm-browse-btn" id="mm-btn-next" type="button" data-i18n="review.nextCard">下一张</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 空态（Zero Card）：一张卡都没有 -->
+          <div class="mm-empty hidden" id="mm-empty">
+            <h2 class="mm-empty-title" data-i18n="review.emptyTitle">暂时没有卡片</h2>
+            <p class="mm-empty-sub" id="mm-empty-sub" data-i18n="review.emptySub">写一条今日复盘，保存后自动生成记忆卡片。</p>
+          </div>
+
+        </div>
+
+        <!-- ---------- v76.28：「已挂起」管理列表（后悔药入口）----------
+             不新增独立页面、不打断复习心流：覆盖在舞台上的一个轻面板，
+             关掉即回到当前卡片（复习队列与进度一个字节都不动）。 -->
+        <div class="mm-suspended hidden" id="mm-suspended">
+          <div class="mm-suspended-head">
+            <span class="mm-suspended-title"><span data-i18n="review.suspendedTitlePrefix">已挂起的卡片 · </span><b id="mm-suspended-count">0</b><span data-i18n="review.suspendedTitleSuffix"> 张</span></span>
+            <button class="mm-suspended-close" id="mm-suspended-close" type="button" aria-label="关闭" data-i18n-aria="review.suspendedCloseAria">✕</button>
+          </div>
+          <p class="mm-suspended-sub" data-i18n="review.suspendedSub">
+            这些卡片已移出每日复习流（自由复习也不会再抽到）。点「恢复复习」即可原样回到队列 ——
+            复习次数与艾宾浩斯排期都保持不变。
+          </p>
+          <div class="mm-suspended-list" id="mm-suspended-list"></div>
+        </div>
+
+        <!-- ---------- 底部：极速键位提示 ---------- -->
+        <div class="mm-foot" id="mm-foot">
+          <!-- v76.95.8：底部「还剩 N 张」已删（顶部统计栏是唯一口径） -->
+          <!-- v76.28：仅在「有已挂起卡片」时才显示 —— 没有挂起卡时界面与本版之前逐像素一致 -->
+          <button class="mm-suspend-entry hidden" id="mm-suspend-entry" type="button"
+                  title="查看已挂起（不再复习）的卡片，可随时恢复" data-i18n-title="review.suspendedEntryTitle">
+            <span data-i18n="review.suspendedEntryPrefix">已挂起 </span><b id="mm-suspend-entry-num">0</b>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ==================== 启动锁屏（设置密码 / 验证密码） ==================== -->
+    <div id="lock-screen" class="lock-screen hidden">
+      <div class="lock-card">
+        <!-- v76.97：设置里主动打开的锁屏允许逃逸（由 showLock 按 lockContext 控制显隐） -->
+        <button id="lock-close" class="lock-x hidden" type="button" aria-label="关闭" data-i18n-aria="lock.closeAria">✕</button>
+        <div class="lock-icon">🔒</div>
+        <h2 id="lock-title" data-i18n="lock.titleUnlock">输入密码</h2>
+        <p id="lock-subtitle" class="lock-subtitle" data-i18n="lock.subLockedDefault">StudyReviewTool 已锁定</p>
+
+        <input id="lock-password" type="password" placeholder="请输入密码" data-i18n-placeholder="lock.placeholder" autocomplete="off"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+        <input id="lock-password2" type="password" placeholder="再输入一遍确认" data-i18n-placeholder="lock.placeholderConfirm" autocomplete="off" class="hidden"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+
+        <p id="lock-error" class="lock-error"></p>
+
+        <button id="lock-submit" class="btn-primary lock-submit" data-i18n="lock.submitUnlock">解锁</button>
+        <button id="lock-cancel" class="lock-cancel hidden" type="button" data-i18n="common.cancel">取消</button>
+        <button id="lock-forgot" class="lock-forgot" data-i18n="lock.forgot">忘记密码？</button>
+      </div>
+    </div>
+
+    <!-- ==================== 首次启动：隐私说明弹窗 ==================== -->
+    <div id="privacy-modal" class="modal-mask hidden">
+      <div class="modal">
+        <h2><span data-icon="lock"></span> <span data-i18n="privacy.modalTitle">隐私说明（首次使用请阅读）</span></h2>
+        <div class="modal-body">
+          <p data-i18n-html="privacy.modalBody1"><b>1. 你的记录都保存在本机。</b>所有数据存放在本地应用数据目录中（SQLite 数据库 + 每日 Markdown 备份文件），不上传、不联网。</p>
+          <p data-i18n-html="privacy.modalBody2"><b>2. 调用 AI 时会联网。</b>当你点击「生成总结」时，当次输入的文字内容会通过网络发送给 DeepSeek 的服务器进行分析，分析结果返回后保存在本地。</p>
+          <p data-i18n-html="privacy.modalBody3"><b>3. 除此之外不访问任何网络。</b>本工具不需要账号、不收集任何统计数据。</p>
+        </div>
+        <div class="modal-footer">
+          <button id="privacy-confirm" class="btn-primary" data-i18n="privacy.modalAckBtn">我已了解，开始使用</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 编辑要点弹窗 ==================== -->
+    <div id="tag-modal" class="modal-mask hidden">
+      <div class="modal">
+        <h2><span data-icon="pencil"></span> <span data-i18n="today.tagModalTitle">修改要点</span></h2>
+        <div class="modal-body">
+          <label data-i18n="today.tagModalContentLabel">要点内容</label>
+          <textarea id="edit-content" rows="2" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
+
+          <label data-i18n="today.tagModalCatLabel">大类</label>
+          <select id="edit-category"></select>
+
+          <label data-i18n="today.tagModalTagLabel">具体标签（可直接输入新标签）</label>
+          <input id="edit-tag" list="tag-suggestions" placeholder="如：核心概念 / 实践笔记 / 摘录 …" data-i18n-placeholder="today.tagModalTagPlaceholder"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+          <datalist id="tag-suggestions"></datalist>
+        </div>
+        <div class="modal-footer">
+          <button id="tag-cancel" class="btn-ghost" data-i18n="common.cancel">取消</button>
+          <button id="tag-save" class="btn-primary" data-i18n="common.save">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 编辑记录弹窗（图片附件 + 正文；分类/标签走卡片上的分类徽章） ==================== -->
+    <div id="edit-record-modal" class="modal-mask hidden">
+      <div class="modal">
+        <h2><span data-icon="pencil"></span> <span data-i18n="today.editModalTitleShort">编辑记录</span></h2>
+        <div class="modal-body">
+          <label data-i18n="today.editModalImgHeading">图片附件</label>
+          <div id="edit-record-thumbs" class="edit-thumbs" tabindex="0"></div>
+          <input id="edit-record-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple class="hidden"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+
+          <label data-i18n="today.editModalTextLabel">复盘文本</label>
+          <textarea id="edit-record-content" rows="8" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button id="edit-record-cancel" class="btn-ghost" data-i18n="common.cancel">取消</button>
+          <button id="edit-record-save" class="btn-primary" data-i18n="today.editModalSave">保存修改</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 修改记录分类/标签弹窗（分步：先分类，该分类有历史标签才选标签） ==================== -->
+    <div id="edit-category-modal" class="modal-mask hidden">
+      <div class="modal modal-small">
+        <h2><span data-icon="tag"></span> <span data-i18n="today.editCatModalTitle">修改分类与标签</span></h2>
+        <div class="modal-body">
+          <!-- v76.94.3：分类与标签**双下拉常驻**。旧版是"分步"：选完分类若该分类无历史标签就
+               直接 commitCategory() 落库并关窗 → 用户想只改标签时，点一下原分类弹窗就没了。 -->
+          <div class="cat-step">
+            <div class="cat-step-head" data-i18n="today.catLabel">分类</div>
+            <select id="edit-cat-select" class="cat-select"></select>
+            <input id="edit-cat-new" class="cat-new-input hidden" maxlength="20" placeholder="输入新分类名后回车" data-i18n-placeholder="today.newCatInputPlaceholder"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+          </div>
+
+          <div id="edit-tag-step" class="cat-step">
+            <div class="cat-step-head" data-i18n="today.tagLabel">标签</div>
+            <select id="edit-tag-select" class="cat-select"></select>
+            <input id="edit-tag-new" class="cat-new-input hidden" maxlength="30" placeholder="输入新标签名后回车" data-i18n-placeholder="today.newTagInputPlaceholder"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+          </div>
+
+          <p id="edit-cat-hint" class="cat-step-hint"></p>
+        </div>
+        <div class="modal-footer">
+          <!-- v1.0：单条弹窗取消「保存」按钮 —— 选完标签即自动落库并关窗，仅留显式取消出口。
+               批量弹窗 #batch-cat-modal 的「确认应用」保留不动（一次覆盖整天，必须手动确认）。 -->
+          <button id="edit-category-cancel" class="btn-ghost" data-i18n="common.cancel">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== v76.95：导入随身复习包进度 ==================== -->
+    <div id="offline-import-modal" class="modal-mask hidden">
+      <div class="modal modal-small">
+        <h2><span data-icon="save"></span> <span data-i18n="today.offlineImportTitle">导入随身包进度</span></h2>
+        <div class="modal-body">
+          <p class="modal-hint" data-i18n="today.offlineImportDesc">最省事：把 iPad 上那份「随身复习.html」直接拖进下面的虚线框（或点「选择文件」）。也支持粘贴进度码、选择 .json。重复导入会自动去重。</p>
+          <div id="offline-import-drop" class="offline-drop">
+            <b data-i18n="today.offlineImportDropTitle">把「StudyReview_iPad随身复习.html」拖到这里</b>
+            <span data-i18n="today.offlineImportDropSub">或点下面的「选择文件」——进度就藏在文件里</span>
+          </div>
+          <textarea id="offline-import-text" rows="5" placeholder="也可以把 SRT1:… 进度码、或 .json 全文粘到这里" data-i18n-placeholder="today.offlineImportPlaceholder" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
+          <div class="row" style="display:flex;gap:8px;margin-top:10px;">
+            <button id="offline-import-file" class="btn-ghost" type="button" style="flex:1;"><span data-icon="file-text"></span> <span data-i18n="today.offlineImportPickFileBtn">选择随身包 / 进度文件</span></button>
+            <input type="file" id="offline-import-fileinput" accept=".html,.htm,.json,.txt,text/html,application/json,text/plain" hidden  spellcheck="false" autocorrect="off" autocapitalize="off" />
+          </div>
+          <p id="offline-import-hint" class="cat-step-hint"></p>
+        </div>
+        <div class="modal-footer">
+          <button id="offline-import-cancel" class="btn-ghost" data-i18n="common.cancel">取消</button>
+          <button id="offline-import-ok" class="btn-primary" data-i18n="today.offlineImportBtn">导入</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== v73：一键统一设置「本日」分类/标签（批量提效）==================== -->
+    <div id="batch-cat-modal" class="modal-mask hidden">
+      <div class="modal modal-small">
+        <h2><span data-icon="tag"></span> <span data-i18n="today.batchModalTitle">统一设置分类/标签</span></h2>
+        <p class="modal-sub" id="batch-cat-scope"></p>
+        <div class="modal-body">
+          <div class="cat-step">
+            <label class="cat-label" for="batch-cat-select" data-i18n="today.catLabel">分类</label>
+            <select id="batch-cat-select" class="cat-select"></select>
+            <input id="batch-cat-new" class="cat-new-input hidden" maxlength="20" placeholder="输入新分类名后回车" data-i18n-placeholder="today.newCatInputPlaceholder"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+          </div>
+
+          <div class="cat-step">
+            <label class="cat-label" for="batch-tag-select" data-i18n="today.tagLabel">标签</label>
+            <select id="batch-tag-select" class="cat-select"></select>
+            <input id="batch-tag-new" class="cat-new-input hidden" maxlength="30" placeholder="输入新标签名后回车" data-i18n-placeholder="today.newTagInputPlaceholder"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+          </div>
+
+          <p id="batch-cat-hint" class="cat-step-hint"></p>
+        </div>
+        <div class="modal-footer">
+          <button id="batch-cat-cancel" class="btn-ghost" data-i18n="common.cancel">取消</button>
+          <button id="batch-cat-save" class="btn-primary" data-i18n="today.batchSaveBtn">确认应用</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== Claude 手动总结弹窗（暖白极简 · 自动复制 · 粘贴自动解析） ==================== -->
+    <div id="claude-modal" class="modal-mask hidden">
+      <div class="modal modal-wide modal-box">
+        <h2 id="claude-modal-title"><span class="claude-word">Claude</span><span class="btn-suffix">总结</span></h2>
+        <div class="modal-body">
+          <div id="claude-paste-wrap" class="claude-paste-wrap">
+            <label data-i18n="today.claudePasteLabel">粘贴 Claude 的回复</label>
+            <textarea id="claude-paste" rows="7" placeholder="把 Claude 网页的回复内容粘贴到这里…" data-i18n-placeholder="today.claudePastePlaceholder" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
+          </div>
+          <div id="claude-parsed-bar" class="claude-parsed-bar hidden">
+            <span class="claude-parsed-status" data-i18n="today.claudeParsedBarLabel">已解析回复</span>
+            <button id="claude-repaste-btn" type="button" class="claude-repaste-btn" data-i18n="today.claudeRepasteBtn">重新粘贴 / 查看原文</button>
+          </div>
+
+          <div id="claude-preview" class="claude-preview hidden">
+            <label data-i18n="today.claudeSummaryLabel">总结内容</label>
+            <textarea id="claude-summary" rows="4" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
+            <label data-i18n="today.claudePointsLabel">要点预览</label>
+            <div id="claude-points-preview" class="claude-points-preview"></div>
+          </div>
+
+          <p id="claude-hint" class="status"></p>
+        </div>
+        <div class="modal-footer">
+          <button id="claude-cancel" class="btn-ghost" data-i18n="common.cancel">取消</button>
+          <button id="claude-save" class="btn-primary" disabled><span data-icon="save"></span> <span data-i18n="common.save">保存</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 行动建议 Claude 手动弹窗（暖白极简 · 自动复制 · 粘贴自动解析） ==================== -->
+    <div id="action-claude-modal" class="modal-mask hidden">
+      <div class="modal modal-wide modal-box">
+        <h2><span data-i18n="actionsModal.title">Claude 建议</span></h2>
+        <div class="modal-body">
+          <div id="action-claude-paste-wrap" class="claude-paste-wrap">
+            <label data-i18n="actionsModal.pasteLabel">粘贴 Claude 的回复</label>
+            <textarea id="action-claude-paste" rows="8" placeholder="把 Claude 网页回复的内容粘贴到这里…" data-i18n-placeholder="actionsModal.pastePlaceholder" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
+          </div>
+          <div id="action-claude-parsed-bar" class="claude-parsed-bar hidden">
+            <span class="claude-parsed-status" data-i18n="today.claudeParsedBarLabel">已解析回复</span>
+            <button id="action-claude-repaste-btn" type="button" class="claude-repaste-btn" data-i18n="today.claudeRepasteBtn">重新粘贴 / 查看原文</button>
+          </div>
+
+          <div id="action-claude-preview" class="claude-preview hidden">
+            <div id="action-claude-preview-list" class="claude-points-preview"></div>
+          </div>
+
+          <p id="action-claude-hint" class="status"></p>
+        </div>
+        <div class="modal-footer">
+          <button id="action-claude-cancel" class="btn-ghost" data-i18n="common.cancel">取消</button>
+          <button id="action-claude-save" class="btn-primary" disabled><span data-icon="save"></span> <span data-i18n="actionsModal.saveBtn">保存到本周期</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 个人记忆批量导入弹窗（纯规则解析，无 AI） ==================== -->
+    <div id="memory-import-modal" class="modal-mask hidden">
+      <div class="modal modal-wide">
+        <h2><span data-icon="bookmark"></span> <span data-i18n="memory.importTitle">批量导入记忆卡片</span></h2>
+        <div class="modal-body">
+          <p class="settings-note" data-i18n-html="memory.importModalNote">
+            纯本地规则解析（不经过任何 AI/网络）。以 <b>---CARD---</b> 分卡、<b>---END---</b> 结尾（可省略），
+            字段行：<b>分类:</b>、<b>标题:</b>、<b>摘要:</b>、<b>详情:</b>（详情可多行，到下一字段行或卡尾为止）。
+          </p>
+          <textarea id="memory-import-text" rows="10" placeholder="---CARD---&#10;分类: 你&#10;标题: …&#10;摘要: …&#10;详情: …&#10;---END---" data-i18n-placeholder="memory.importModalTextareaPlaceholder" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
+          <div class="claude-btn-row">
+            <button id="memory-import-parse" class="btn-ghost"><span data-icon="search"></span> <span data-i18n="today.claudePreviewBtn">解析预览</span></button>
+            <button id="memory-import-template" class="btn-ghost"><span data-icon="clipboard-list"></span> <span data-i18n="memory.copyStdTemplateBtn">复制标准提示词模板</span></button>
+          </div>
+          <div id="memory-import-preview" class="claude-preview hidden">
+            <label data-i18n="memory.importModalPreviewLabel">解析结果预览（确认后点「导入」落库；缺少摘要/详情的卡片允许空值导入）</label>
+            <div id="memory-import-preview-list" class="claude-points-preview"></div>
+          </div>
+          <p id="memory-import-hint" class="status"></p>
+        </div>
+        <div class="modal-footer">
+          <button id="memory-import-cancel" class="btn-ghost" data-i18n="common.cancel">取消</button>
+          <button id="memory-import-confirm" class="btn-primary" disabled><span data-icon="save"></span> <span data-i18n="memory.importCardsConfirmBtn">导入卡片</span></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 设置弹窗（左右分栏：左侧 Tab 导航 + 右侧滚动表单） ==================== -->
+    <div id="settings-modal" class="modal-mask hidden">
+      <div class="modal modal-settings">
+        <!-- v76.2 移动端设置顶栏（‹ 返回 + 居中标题；桌面端 CSS 隐藏） -->
+        <div class="settings-mobile-head">
+          <button id="settings-mobile-back" class="settings-mobile-back" type="button" aria-label="返回" data-i18n="nav.mobileBackBtn">‹ 返回</button>
+          <span class="settings-mobile-title" data-i18n="settings.modalTitle">设置</span>
+        </div>
+        <!-- ===== 左侧导航栏 ===== -->
+        <aside class="settings-sidebar">
+          <div class="settings-sidebar-head">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            <span data-i18n="settings.modalTitle">设置</span>
+          </div>
+          <nav class="settings-tabs" aria-label="设置分类" data-i18n-aria="settings.sidebarLabel">
+            <button class="settings-tab active" data-tab="appearance">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+              </svg>
+              <span data-i18n="settings.navAppearance">外观</span>
+            </button>
+            <button class="settings-tab" data-tab="model">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="16" rx="2"/>
+                <rect x="9" y="9" width="6" height="6"/>
+                <path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/>
+              </svg>
+              <span data-i18n="settings.navProvider">AI 模型</span>
+            </button>
+            <button class="settings-tab" data-tab="reminder">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 7v5l3 2"/>
+              </svg>
+              <span data-i18n="settings.navReminder">提醒</span>
+            </button>
+            <button class="settings-tab" data-tab="system">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/>
+                <path d="M2 14h4M10 8h4M18 16h4"/>
+              </svg>
+              <span data-i18n="settings.navSystem">通用</span>
+            </button>
+            <button class="settings-tab" data-tab="data">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/>
+                <circle cx="7.5" cy="7.5" r="0.5" fill="currentColor"/>
+              </svg>
+              <span data-i18n="settings.navData">数据与标签</span>
+            </button>
+            <button class="settings-tab" data-tab="memory">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
+              </svg>
+              <span data-i18n="settings.navMemory">个人记忆</span>
+            </button>
+            <button class="settings-tab" data-tab="mobile">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="7" y="2" width="10" height="20" rx="2"/>
+                <path d="M11 18h2"/>
+              </svg>
+              <span data-i18n="settings.navMobile">移动同步</span>
+            </button>
+            <button class="settings-tab" data-tab="trash">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18"/>
+                <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                <path d="M10 11v6M14 11v6"/>
+              </svg>
+              <span data-i18n="settings.navTrash">回收站</span>
+            </button>
+          </nav>
+        </aside>
+
+        <!-- ===== 右侧配置主区 ===== -->
+        <div class="settings-main">
+          <div class="settings-body">
+
+            <!-- ======== 外观与安全 ======== -->
+            <div class="settings-panel active" data-panel="appearance">
+              <div class="settings-panel-title" data-i18n="settings.panelAppearanceTitle">外观</div>
+              <div class="settings-field">
+                <label data-i18n="settings.themeFieldLabel">界面主题</label>
+                <!-- v76.97：原生 <select> → Linear/macOS 风格横向分段胶囊。
+                     ⛔ 主界面顶栏绝不加任何主题快捷按钮（克制铁律）。 -->
+                <div class="seg seg-theme" id="theme-seg" role="radiogroup" aria-label="界面主题">
+                  <button class="seg-btn" type="button" role="radio" data-theme-pref="light" aria-checked="false" data-i18n="settings.themeLightShort">浅色</button>
+                  <button class="seg-btn" type="button" role="radio" data-theme-pref="dark" aria-checked="false" data-i18n="settings.themeDarkShort">深色</button>
+                  <button class="seg-btn" type="button" role="radio" data-theme-pref="system" aria-checked="false" data-i18n="settings.themeSystemShort">跟随系统</button>
+                </div>
+              </div>
+              <div class="settings-field">
+                <label data-i18n="settings.accentFieldLabel">主题色</label>
+                <div class="accent-row" id="accent-row" role="radiogroup" aria-label="主题色" data-i18n-aria="settings.accentFieldLabel">
+                  <button class="accent-swatch on" type="button" role="radio" aria-checked="true" data-accent="purple" aria-label="紫罗兰（默认）" data-i18n-aria="settings.accentPurple"></button>
+                  <button class="accent-swatch" type="button" role="radio" aria-checked="false" data-accent="blue" aria-label="冰晴深海蓝" data-i18n-aria="settings.accentBlue"></button>
+                  <button class="accent-swatch" type="button" role="radio" aria-checked="false" data-accent="orange" aria-label="暖陶土琥珀橙" data-i18n-aria="settings.accentOrange"></button>
+                </div>
+              </div>
+              <div class="settings-field">
+                <label data-i18n="settings.iconFieldLabel">应用图标</label>
+                <div class="appicon-grid" id="appicon-grid"></div>
+              </div>
+              <div class="settings-field">
+                <label data-i18n="settings.langRowTitle">语言 / Language</label>
+                <select id="lang-select">
+                  <option value="system" data-i18n="settings.langOptionSystem">跟随系统</option>
+                  <option value="zh-CN">简体中文</option>
+                  <option value="en-US">English</option>
+                </select>
+              </div>
+
+              <!-- v76.2：整块包一层，便于移动端隐藏（桌面端该 div 无样式，零影响） -->
+              <div class="settings-block-pwd">
+                <div class="settings-divider"></div>
+
+                <div class="settings-panel-title" data-i18n="settings.pwdTitle">密码保护</div>
+                <p id="pwd-state-text" class="settings-note" data-i18n="settings.pwdStateLoading">正在读取状态…</p>
+                <div class="settings-field" style="margin-top: 4px">
+                  <button id="pwd-toggle-btn" class="btn-ghost" data-i18n="settings.pwdEnableBtn">开启密码保护</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ======== 模型与接口 ======== -->
+            <div class="settings-panel" data-panel="model">
+              <div class="settings-field">
+                <label><span data-i18n="settings.modelCurrentLabel">当前使用</span>
+                  <span class="info-icon" data-tip="切换只影响以后新生成的总结，历史记录不受影响" data-i18n-tip="settings.modelCurrentTip">ⓘ</span>
+                </label>
+                <select id="provider-select"></select>
+              </div>
+              <div class="settings-field">
+                <label>API Key
+                  <span class="info-icon" data-tip="各家服务商的 Key 独立保存，切换不丢失" data-i18n-tip="settings.modelKeyTip">ⓘ</span>
+                </label>
+                <input id="provider-key" type="text" placeholder="粘贴这家服务商的 API Key" data-i18n-placeholder="settings.modelKeyInputPlaceholder" autocomplete="off"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+                <p id="provider-key-state" class="settings-note"></p>
+              </div>
+              <div class="settings-field">
+                <label><span data-i18n="settings.modelNameLabel">模型</span>
+                  <span class="info-icon" data-tip="留空用默认；一般不用改" data-i18n-tip="settings.modelNameTip">ⓘ</span>
+                </label>
+                <input id="provider-model" type="text" placeholder="默认模型" data-i18n-placeholder="settings.modelNamePlaceholder" autocomplete="off"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+              </div>
+            </div>
+
+            <!-- ======== 定时与提醒 ======== -->
+            <div class="settings-panel" data-panel="reminder">
+              <div class="switch-row">
+                <div class="switch-text">
+                  <div class="switch-label" data-i18n="settings.reminderSwitchTitle">每天提醒我做复盘</div>
+                  <div class="switch-sub" data-i18n="settings.reminderSwitchSub">到点弹出系统通知，点击可直接打开本应用</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="reminder-enabled"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="settings-field">
+                <label><span data-i18n="settings.reminderTimeLabel">提醒时间</span>
+                  <span class="info-icon" data-tip="若设定的时刻在今天已过，保存后会立即补发一条通知，可用来测试" data-i18n-tip="settings.reminderTimeTip">ⓘ</span>
+                </label>
+                <input type="time" id="reminder-time" value="23:00"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+              </div>
+
+              <div class="switch-row">
+                <div class="switch-text">
+                  <div class="switch-label" data-i18n="settings.onThisDayTitle">过往今日</div>
+                  <div class="switch-sub" data-i18n="settings.onThisDaySub">每天推送历史上同一天写过的记录</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="onthisday-enabled"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+
+              <div class="settings-divider"></div>
+
+              <div class="settings-panel-title" data-i18n="settings.periodHeading">周期总结自动提醒</div>
+              <div class="settings-field">
+                <label data-i18n="settings.reminderTimeLabel">提醒时间</label>
+                <input type="time" id="period-remind-time" value="21:00"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+              </div>
+              <div class="switch-row">
+                <div class="switch-text"><div class="switch-label" data-i18n="settings.periodWeeklyTitle">每周日晚上提醒我生成本周总结</div></div>
+                <label class="switch"><input type="checkbox" id="period-weekly"  spellcheck="false" autocorrect="off" autocapitalize="off" /><span class="slider"></span></label>
+              </div>
+              <div class="switch-row">
+                <div class="switch-text"><div class="switch-label" data-i18n="settings.periodMonthlyTitle">每月最后一天提醒我生成本月总结</div></div>
+                <label class="switch"><input type="checkbox" id="period-monthly"  spellcheck="false" autocorrect="off" autocapitalize="off" /><span class="slider"></span></label>
+              </div>
+              <div class="switch-row">
+                <div class="switch-text"><div class="switch-label" data-i18n="settings.periodYearlyTitle">每年 12 月 31 日提醒我生成年终总结</div></div>
+                <label class="switch"><input type="checkbox" id="period-yearly"  spellcheck="false" autocorrect="off" autocapitalize="off" /><span class="slider"></span></label>
+              </div>
+              <p class="settings-note" data-i18n="settings.periodMissedNote">即使错过自动提醒，也随时可以在「历史回顾」页手动补做任意周期的总结</p>
+            </div>
+
+            <!-- ======== 系统与行为（Apple Inset Grouped 3 组精简排版） ======== -->
+            <div class="settings-panel" data-panel="system">
+              <div class="settings-panel-title" data-i18n="settings.systemHeading">窗口与启动</div>
+              <label class="settings-row">
+                <input type="radio" name="close-behavior" value="tray" checked spellcheck="false" autocorrect="off" autocapitalize="off" />
+                <span data-i18n="settings.closeTrayOpt">关闭窗口时最小化到系统托盘</span>
+              </label>
+              <label class="settings-row">
+                <input type="radio" name="close-behavior" value="exit" spellcheck="false" autocorrect="off" autocapitalize="off" />
+                <span data-i18n="settings.closeExitOpt">关闭窗口时完全退出程序</span>
+              </label>
+              <div class="switch-row">
+                <div class="switch-text">
+                  <div class="switch-label" data-i18n="settings.autoLaunchTitle">开机自启动</div>
+                  <div class="switch-sub" data-i18n="settings.autoLaunchSub">静默驻留系统托盘，可通过图标或快捷键随手呼出</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="auto-launch" spellcheck="false" autocorrect="off" autocapitalize="off" /><span class="slider"></span></label>
+              </div>
+
+              <div class="settings-divider"></div>
+
+              <div class="settings-panel-title" data-i18n="settings.shortcutSectionTitle">全局快捷键</div>
+              <div class="switch-row">
+                <div class="switch-text">
+                  <div class="switch-label" data-i18n="settings.shortcutSwitchTitle">启用全局快捷键打开应用</div>
+                  <div class="switch-sub" data-i18n="settings.shortcutSwitchSub">后台驻留时一键呼出主窗口</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="shortcut-enabled" spellcheck="false" autocorrect="off" autocapitalize="off" /><span class="slider"></span></label>
+              </div>
+              <div class="settings-field">
+                <label><span data-i18n="settings.shortcutComboLabel">快捷键组合</span>
+                  <span class="info-icon" data-tip="点击右侧录入框后按下组合键，如 Ctrl+Alt+R" data-i18n-tip="settings.shortcutComboTip">ⓘ</span>
+                </label>
+                <input id="shortcut-input" class="ss-shortcut-input" type="text" readonly placeholder="点击按键录入" data-i18n-placeholder="settings.shortcutClickPlaceholder" spellcheck="false" autocorrect="off" autocapitalize="off" />
+              </div>
+              <p id="shortcut-warning" class="settings-note warn-note ss-inline-warn hidden">
+                <span data-icon="triangle-alert"></span> <span data-i18n="settings.shortcutWarnText">需配合「最小化到系统托盘」使用，完全退出后快捷键不生效</span>
+              </p>
+
+              <div class="settings-divider"></div>
+
+              <!-- ======== v58 快捷打卡悬浮窗 ======== -->
+              <div class="settings-panel-title ss-title-with-action">
+                <span data-i18n="settings.quickSectionTitle">快捷打卡悬浮窗</span>
+                <button id="quick-shortcut-test" type="button" class="ss-title-action-btn" data-i18n="settings.quickTryBtn">立即体验</button>
+              </div>
+              <div class="switch-row">
+                <div class="switch-text">
+                  <div class="switch-label" data-i18n="settings.quickSwitchTitle">启用全局快捷打卡</div>
+                  <div class="switch-sub" data-i18n="settings.quickSwitchSub">任意界面呼出极简输入条，Enter 秒存今日复盘</div>
+                </div>
+                <label class="switch"><input type="checkbox" id="quick-shortcut-enabled" checked spellcheck="false" autocorrect="off" autocapitalize="off" /><span class="slider"></span></label>
+              </div>
+              <div class="settings-field">
+                <label><span data-i18n="settings.quickHotkeyLabel">呼出快捷键</span>
+                  <span class="info-icon" data-tip="点击录入框后按下组合键录制，默认 Alt+Shift+R" data-i18n-tip="settings.quickHotkeyTip">ⓘ</span>
+                </label>
+                <input id="quick-shortcut-input" class="ss-shortcut-input" type="text" readonly placeholder="默认 Alt+Shift+R" data-i18n-placeholder="settings.quickHotkeyPlaceholder" spellcheck="false" autocorrect="off" autocapitalize="off" />
+              </div>
+              <div class="settings-field ss-row-inline ss-row-direct-cat">
+                <div class="ss-row-meta">
+                  <label for="quick-direct-category"><span data-i18n="settings.quickDirectCatLabel">双键直达分类</span></label>
+                  <p class="ss-row-sub" data-i18n-html="settings.quickDirectCatSub">快捷窗连按右下角 <kbd class="shortcut-cs-kbd">/</kbd> <kbd class="shortcut-cs-kbd">.</kbd> 直达（中英文通用，也兼容 ?.）</p>
+                </div>
+                <select id="quick-direct-category" class="ss-select"></select>
+              </div>
+              <p id="quick-shortcut-conflict" class="settings-note warn-note ss-inline-warn hidden">
+                <span data-icon="triangle-alert"></span> <span data-i18n="settings.quickConflictStatic">该按键与系统原生快捷键冲突，可能影响体验</span>
+              </p>
+              <p id="quick-shortcut-status" class="settings-note ss-inline-status hidden"></p>
+            </div>
+
+            <!-- ======== 标签与数据 ======== -->
+            <div class="settings-panel" data-panel="data">
+              <div class="settings-panel-title" data-i18n="settings.dictSectionTitle">分类标签管理</div>
+              <div class="dict-split">
+                <div class="dict-pane dict-pane-cats">
+                  <div class="dict-pane-head" data-i18n="dict.categoriesTitle">分类</div>
+                  <div id="dict-cat-list" class="dict-list"></div>
+                  <button type="button" id="dict-add-cat" data-i18n="dict.addCatBtn" class="dict-add-btn">＋ 新增分类</button>
+                </div>
+                <div class="dict-pane dict-pane-tags">
+                  <div id="dict-tag-head" class="dict-pane-head" data-i18n="dict.defaultTagHead">「—」下的标签</div>
+                  <div id="dict-tag-list" class="dict-list"></div>
+                  <button type="button" id="dict-add-tag" data-i18n="dict.addTagBtn" class="dict-add-btn">＋ 新增标签</button>
+                </div>
+              </div>
+
+              <div class="settings-divider"></div>
+
+              <!-- ======== 容器 A：整库灾备与迁移（手动快照） ======== -->
+              <div class="settings-card" id="settings-card-backup">
+                <div class="settings-card-head">
+                  <span class="settings-card-icon"><span data-icon="save"></span></span>
+                  <div class="settings-card-heading">
+                    <div class="settings-card-title" data-i18n="settings.backupCardTitle">整库灾备与换机迁移</div>
+                    <div class="settings-card-sub" data-i18n="settings.backupCardSub">手动快照 · 不随日常输入自动生成</div>
+                  </div>
+                </div>
+                <div class="claude-btn-row">
+                  <button id="backup-export" class="btn-primary"><svg class="btn-steady-ico" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5"/><path d="M5 7.5 8 10.5 11 7.5"/><path d="M2.5 12v1a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1"/></svg><span data-i18n="settings.backupExportBtnText">导出全部数据</span></button>
+                  <button id="backup-import" class="btn-ghost" data-i18n="settings.backupImportBtnText">导入数据</button>
+                </div>
+                <p class="settings-note" data-i18n="settings.backupNoteMain">
+                  打包全部记录、图片与设置为 .zip，换机时一键导入即可完整还原
+                </p>
+                <p class="settings-note settings-note-dim" data-i18n="settings.backupNoteDim">
+                  （注：此项为手动灾备快照，不随日常输入自动在后台生成文件）
+                </p>
+                <p id="backup-status" class="settings-note"></p>
+              </div>
+
+              <!-- ======== 容器 B：知识库联动（Obsidian 实时同步） ======== -->
+              <div class="settings-card" id="settings-card-vault">
+                <div class="settings-card-head">
+                  <span class="settings-card-icon"><span data-icon="globe"></span></span>
+                  <div class="settings-card-heading">
+                    <div class="settings-card-title" data-i18n="settings.vaultCardTitle">Obsidian 知识库实时同步</div>
+                    <div class="settings-card-sub" data-i18n="settings.vaultCardSub">自动增量写入 · 无需手动干预</div>
+                  </div>
+                </div>
+                <div class="settings-field">
+                  <label><span data-i18n="settings.vaultPathLabel">知识库路径</span></label>
+                  <div class="vault-path-row">
+                    <div class="vault-path-input-wrap">
+                      <input id="vault-path" type="text" placeholder="~/ObsidianVault" spellcheck="false"  autocorrect="off" autocapitalize="off" />
+                      <button id="vault-path-clear" class="vault-path-clear-btn hidden" type="button" aria-label="清空路径" data-i18n-aria="settings.vaultClearAria">
+                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7"/></svg>
+                      </button>
+                    </div>
+                    <button id="vault-path-browse" class="btn-ghost vault-path-browse-btn" type="button">
+                      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.5 1.5h4.5A1.5 1.5 0 0 1 14 6v6a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12V4.5z"/></svg>
+                      <span data-i18n="settings.vaultBrowseBtn">选择</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="settings-field">
+                  <label class="settings-row">
+                    <input type="checkbox" id="vault-autosync"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+                    <span data-i18n="settings.vaultAutoText">开启日常自动同步（电脑端保存后约 3 秒写入）</span>
+                  </label>
+                </div>
+                <!-- v76.27 手机联动状态提示卡 -->
+                <div class="vault-live-card" id="vault-mobile-note" data-state="ready">
+                  手机联动已就绪：手机端保存/修改的内容，电脑端接收后将全自动实时增量写入上述 Obsidian 知识库（约 1 秒延迟），无需手动干预
+                </div>
+                <div class="claude-btn-row">
+                  <button id="vault-sync-btn" class="btn-primary"><svg class="btn-steady-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span data-i18n="settings.vaultSyncNowBtn">立即同步</span></button>
+                  <button id="vault-open-btn" class="btn-ghost" data-i18n="settings.vaultOpenBtnText">打开知识库文件夹</button>
+                </div>
+                <p id="vault-status" class="settings-note"></p>
+                <p class="settings-note" data-i18n="settings.vaultBottomNote">
+                  单向导出每日复盘、周期总结、记忆卡片与原件到所选目录，在 Obsidian 中手动修改不会回写
+                </p>
+              </div>
+            </div>
+
+            <!-- ======== 个人记忆 ======== -->
+            <div class="settings-panel" data-panel="memory">
+              <div class="settings-panel-title" data-i18n="settings.memoryPanelTitle">个人记忆</div>
+              <div id="memory-view-list">
+                <div class="memory-import-cta">
+                  <div class="memory-import-cta-text">
+                    <div class="memory-import-cta-title" data-i18n="settings.memoryImportBannerTitle">从其他AI提供商导入内存</div>
+                    <div class="memory-import-cta-desc" data-i18n="settings.memoryImportBannerDesc">将其他 AI 中的个人背景与偏好导入本工具，内置标准模板可直接复制使用</div>
+                  </div>
+                  <button id="memory-import-btn" class="memory-cta-btn" data-i18n="memory.startImportBtn">开始导入</button>
+                </div>
+                <div class="memory-instructions">
+                  <div class="memory-instructions-title" data-i18n="memory.noteLabel">给 Claude 的说明</div>
+                  <textarea id="memory-claude-instructions" class="memory-instructions-textarea" placeholder="告诉 Claude 你希望它记住的内容…" data-i18n-placeholder="memory.placeholder" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
+                  <div class="memory-instructions-footer">
+                    <span id="memory-instructions-status" class="memory-instructions-status"></span>
+                    <button id="memory-instructions-save" class="memory-instr-save-btn" data-i18n="settings.memoryInstrSaveBtn">保存说明</button>
+                  </div>
+                </div>
+                <div id="memory-list" class="memory-list"></div>
+              </div>
+              <div id="memory-view-detail" class="hidden"></div>
+              <div id="memory-view-edit" class="hidden"></div>
+              <p id="memory-status" class="settings-note"></p>
+            </div>
+
+            <!-- ======== 手机端连接（v76） ======== -->
+            <div class="settings-panel" data-panel="mobile">
+              <div class="settings-panel-title" data-i18n="settings.mobilePanelTitle">移动同步</div>
+              <p class="settings-note" data-i18n="settings.mobileIntroText">让 iPhone / 平板通过浏览器直接连到电脑端的同一份复盘数据，数据 100% 同源双向打通</p>
+
+              <!-- v76.3：只留一行醒目状态（虚拟网卡 IP 已全部过滤，不再罗列） -->
+              <div class="mobile-status-card">
+                <span id="mobile-status-dot" class="mobile-status-dot off"></span>
+                <span id="mobile-status-text" data-i18n="settings.mobileDetectingStatus">正在检测…</span>
+              </div>
+
+              <!-- v76.3：一个大二维码作为唯一操作入口 -->
+              <div class="mobile-qr-wrap">
+                <img id="mobile-qr-img" class="mobile-qr-img" alt="手机端访问二维码" style="display:none" />
+                <p id="mobile-qr-hint" class="settings-note mobile-qr-hint" data-i18n="settings.mobileQrHintDefault">服务启动后自动生成，手机相机扫码即可打开</p>
+              </div>
+              <!-- v76.22：明文访问地址（二维码扫不动 / 要发到别的设备时，直接复制粘贴） -->
+              <div id="mobile-addr" class="mobile-addr hidden">
+                <code id="mobile-addr-text" class="mobile-addr-text"></code>
+                <button id="mobile-addr-copy" class="mobile-addr-copy" type="button"><span data-icon="clipboard-list"></span> <span data-i18n="settings.mobileCopyShortBtn">复制</span></button>
+              </div>
+              <button id="mobile-qr-refresh" class="btn-ghost mobile-qr-refresh" type="button"><span data-icon="refresh-cw"></span> <span data-i18n="mobile.qrRefreshBtn">刷新二维码（重置密钥）</span></button>
+              <p class="settings-note mobile-qr-note" data-i18n="settings.mobileQrNote">刷新后所有已连接设备将立即安全下线，需用 PIN 码重新解锁</p>
+
+              <!-- v76.95：iPad 断网也能复习 —— 单文件离线包 -->
+              <div class="settings-divider"></div>
+              <div class="settings-panel-title" data-i18n="settings.mobilePackTitle">随身离线复习包</div>
+              <p class="settings-note" data-i18n="settings.mobilePackDesc">生成单个离线 HTML（内嵌卡片与压缩截图），拷到 iPad / iPhone 断网也能刷，回来一键回传进度</p>
+              <div class="mobile-addr" style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button id="settings-export-pack" class="btn-primary" type="button" style="flex:1;" data-i18n="settings.mobilePackExportBtn">导出随身复习包</button>
+                <button id="settings-import-pack" class="btn-ghost" type="button" style="flex:1;" data-i18n="settings.mobilePackImportBtn">导入随身包进度</button>
+              </div>
+              <!-- 保留容器以防旧引用报错；v76.3 起不再向用户展示 IP 列表 -->
+              <div id="mobile-urls" class="mobile-urls hidden"></div>
+
+              <div class="settings-divider"></div>
+              <div class="settings-panel-title" data-i18n="settings.mobilePinHeading">连接 PIN 码</div>
+              <div class="settings-field">
+                <label data-i18n="settings.mobileCurrentPinLabel">当前 PIN 码</label>
+                <div class="mobile-pin-row">
+                  <code id="mobile-pin-display" class="mobile-pin-display">••••••</code>
+                </div>
+                <p id="mobile-pin-note" class="settings-note" data-i18n="settings.mobilePinNote">出于安全，PIN 码采用哈希加密保存；电脑重启不影响手机连接，如需更换可在下方重置</p>
+              </div>
+              <div class="settings-field">
+                <label data-i18n="settings.mobileResetPinLabel">重置 PIN 码</label>
+                <div class="mobile-pin-edit">
+                  <input id="mobile-pin-input" type="text" maxlength="16" placeholder="4~16 位字母或数字" data-i18n-placeholder="settings.mobilePinShortPlaceholder" autocomplete="off" spellcheck="false"  autocorrect="off" autocapitalize="off" />
+                  <button id="mobile-pin-save" class="btn-primary" type="button" data-i18n="common.save">保存</button>
+                </div>
+                <p id="mobile-pin-msg" class="settings-note"></p>
+              </div>
+
+              <!-- v76.16：只走局域网直连（不经任何境外节点/隧道）。 -->
+              <div class="settings-block-tunnel">
+                <div class="settings-divider"></div>
+                <div class="settings-panel-title" data-i18n="settings.mobileMethodHeading">连接方式</div>
+                <p class="settings-note" data-i18n-html="settings.mobileMethodHtml">
+                  手机与电脑连同一个 Wi-Fi 后，用上面的二维码或局域网地址打开，输入一次 PIN 码即可。
+                  地址固定不变，之后<span class="tunnel-strong">永久免密秒进</span>（刷新 / 重开 / 从桌面图标点开都不再要 PIN）。
+                  ⚠️ 仅限局域网内访问，不经过任何外部服务器
+                </p>
+              </div>
+            </div>
+
+            <!-- ======== 回收站（v1.0：Apple Inset Grouped 精简分组重排） ======== -->
+            <div class="settings-panel" data-panel="trash">
+              <div class="settings-card trash-head-card">
+                <div class="trash-head">
+                  <div class="trash-head-text">
+                    <div class="settings-panel-title" data-i18n="settings.navTrash">回收站</div>
+                    <p class="settings-note" data-i18n="settings.trashSubText">已删除内容保留 30 天，逾期自动永久清理</p>
+                  </div>
+                  <button id="trash-empty-btn" type="button" class="trash-empty-btn" aria-label="一键清空回收站" data-i18n-aria="trash.emptyBtn">一键清空回收站</button>
+                </div>
+              </div>
+              <div class="settings-card trash-controls-card">
+                <div class="trash-filters" id="trash-filters">
+                  <button type="button" class="trash-filter-pill active" data-trash-filter="all"><span data-i18n="trash.filterAll">全部</span> <span id="trash-count-all">0</span></button>
+                  <button type="button" class="trash-filter-pill" data-trash-filter="record"><span data-i18n="settings.trashFilterRec">已删记录</span> <span id="trash-count-record">0</span></button>
+                  <button type="button" class="trash-filter-pill" data-trash-filter="image"><span data-i18n="settings.trashFilterImg">已删图片</span> <span id="trash-count-image">0</span></button>
+                </div>
+                <div class="trash-batchbar" id="trash-batchbar">
+                  <label class="trash-select-all-label">
+                    <input type="checkbox" id="trash-select-all" spellcheck="false" autocorrect="off" autocapitalize="off" />
+                    <span data-i18n="trash.selectAll">全选</span>
+                  </label>
+                  <span class="trash-selected-count" id="trash-selected-count">已选 0 项</span>
+                  <div class="trash-batch-actions">
+                    <button type="button" id="trash-batch-restore" class="trash-btn trash-btn-restore" disabled data-i18n="trash.batchRestoreBtn">批量还原</button>
+                    <button type="button" id="trash-batch-delete" class="trash-btn trash-btn-delete" disabled data-i18n="settings.trashBatchDeleteBtnLong">批量彻底删除</button>
+                  </div>
+                </div>
+              </div>
+              <div class="settings-card trash-list-card">
+                <div id="trash-list" class="trash-list"></div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ===== 底部操作栏（固定在右下角） ===== -->
+          <div class="settings-footer">
+            <button id="settings-cancel" class="btn-ghost" data-i18n="common.cancel">取消</button>
+            <button id="settings-save" class="btn-primary" data-i18n="settings.saveBtn">保存设置</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 过往今日回顾弹窗 ==================== -->
+    <div id="onthisday-modal" class="modal-mask hidden">
+      <div class="modal">
+        <h2><span data-icon="bookmark"></span> <span data-i18n="onthisday.modalTitle">过往今日</span></h2>
+        <div class="modal-body">
+          <p class="otd-subtitle" data-i18n="onthisday.modalSubtitle">这些是你过去同一天写下的记录，看看那时的自己：</p>
+          <div id="onthisday-list"></div>
+        </div>
+        <div class="modal-footer">
+          <button id="onthisday-close" class="btn-primary" data-i18n="onthisday.modalCloseBtn">好的，谢谢提醒</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- v76.75：原「通用确认弹窗 #confirm-modal」已移除 —— 它的确认按钮写死「确认删除」，
+         却被「重置密码」等非删除场景复用（文案与动作不符）。现统一走 ui.js 的
+         showConfirmDialog（可传 title / confirmText / isDanger），见 main.js confirmDialog()。 -->
+
+    <!-- ==================== 图片放大查看灯箱（v76.15：相册级多图查看器） ====================
+         结构：遮罩 > 左箭头 + 图片 + 右箭头 + 页码；transform 全部走 JS 计算
+         （双指质心缩放 / 双击 2.5x / 单指平移带阻尼回弹 / 滚轮以光标为中心缩放）。 -->
+    <div id="lightbox" class="lightbox hidden">
+      <button type="button" id="lb-prev" class="lb-nav lb-prev" aria-label="上一张" data-i18n-aria="lightbox.prevAria">‹</button>
+      <div id="lb-scroller" class="lb-scroller">
+        <div id="lb-stage" class="lb-stage">
+          <img id="lightbox-img" src="" alt="预览大图" draggable="false" />
+          <div id="lb-livetext" class="lb-livetext" hidden></div>
+        </div>
+      </div>
+      <button type="button" id="lb-next" class="lb-nav lb-next" aria-label="下一张" data-i18n-aria="lightbox.nextAria">›</button>
+      <div id="lb-counter" class="lb-counter"></div>
+      <div id="lb-toast" class="lb-toast" role="status" aria-live="polite" hidden></div>
+    </div>
+
+    <!-- ==================== 手机端 PIN 码解锁（v76） ==================== -->
+    <div id="mobile-unlock-modal" class="mobile-unlock-mask hidden">
+      <div class="mobile-unlock-card">
+        <div class="mobile-unlock-logo">🔒</div>
+        <input id="mobile-unlock-pin" type="password" maxlength="16" placeholder="" autocomplete="off" autocapitalize="off" spellcheck="false"  autocorrect="off" />
+        <p id="mobile-unlock-error" class="mobile-unlock-error"></p>
+        <button id="mobile-unlock-submit" class="mobile-unlock-submit" data-i18n="mobileUnlock.submit">解锁</button>
+      </div>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  
+  <!-- v76.12 手机端底部 Tab（保留简体中文契约词） -->
+  <nav id="mobile-tabbar" class="mobile-tabbar" aria-label="手机端主导航">
+    <button type="button" class="mtab" data-mview="home"><span data-icon="pencil"></span><span class="mtab-text" data-i18n="nav.tabToday">今日复盘</span></button>
+    <button type="button" class="mtab" data-mview="memory"><span data-icon="brain"></span><span class="mtab-text" data-i18n="nav.tabReview">记忆复习</span></button>
+  </nav>
+
+  <!-- v76.13 手机端原生顶栏 -->
+  <header id="mobile-topbar" class="mobile-topbar">
+    <div id="mobile-topbar-date" class="mtb-date">
+      <span id="mtb-date-text" class="mtb-date-text">—</span>
+      <span id="mtb-streak" class="mtb-streak hidden">
+        <span class="mtb-flame" aria-hidden="true">🔥</span><span id="mtb-streak-count">0</span><span data-i18n="nav.streakDaySuffix">天</span><i id="mtb-plus" class="mtb-plus" aria-hidden="true">+1</i>
+      </span>
+    </div>
+    <button type="button" id="mobile-gear" class="mtb-gear" aria-label="设置" data-i18n-aria="nav.mobileGearAria"><span data-icon="settings"></span></button>
+  </header>
+
+  <!-- v76.13 手机端全屏设置抽屉 -->
+  <div id="mobile-settings" class="mobile-settings" hidden>
+    <div class="ms-topbar">
+      <button type="button" id="mobile-settings-back" class="ms-back" data-i18n="nav.mobileBackBtn">‹ 返回</button>
+      <div class="ms-title" data-i18n="settings.modalTitle">设置</div>
+      <span class="ms-spacer"></span>
+    </div>
+    <div class="ms-group">
+      <div class="ms-group-title" data-i18n="mobileUnlock.appearanceLabel">界面外观</div>
+      <div class="ms-card">
+        <div class="ms-row">
+          <span class="ms-row-label" data-i18n="mobileUnlock.darkModeLabel">深色模式</span>
+          <label class="ms-toggle">
+            <input type="checkbox" id="ms-dark-toggle"  spellcheck="false" autocorrect="off" autocapitalize="off" />
+            <span class="ms-toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="ms-group">
+      <div class="ms-group-title" data-i18n="settings.navMobile">移动同步</div>
+      <div class="ms-card">
+        <div class="ms-row">
+          <span class="ms-row-label" data-i18n="mobileUnlock.lanLabel">局域网服务</span>
+          <span id="ms-lan-status" class="ms-lan"><span class="ms-dot"></span><span data-i18n="nav.mobileLanDetecting">检测中…</span></span>
+        </div>
+        <div class="ms-row ms-row-col">
+          <span class="ms-row-label" data-i18n="settings.mobileResetPinLabel">重置 PIN 码</span>
+          <div class="ms-pin-edit">
+            <input id="ms-pin-input" type="text" maxlength="16" placeholder="4~16 位字母或数字" data-i18n-placeholder="settings.mobilePinShortPlaceholder" autocomplete="off" spellcheck="false"  autocorrect="off" autocapitalize="off" />
+            <button type="button" id="ms-pin-save" class="ms-pin-save" data-i18n="common.save">保存</button>
+          </div>
+          <span id="ms-pin-msg" class="ms-note"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- v1.0：右下角悬浮状态胶囊 -->
+  <div id="status-pill" class="status-pill hidden" role="status" aria-live="polite">
+    <span id="status-pill-icon" class="status-pill-icon" aria-hidden="true"></span>
+    <span id="status-pill-text" class="status-pill-text"></span>
+    <button type="button" id="status-pill-close" class="status-pill-close" aria-label="关闭提示" data-i18n-aria="nav.dismissStatusAria">✕</button>
+  </div>
+
+  <!-- v76.26：版本指纹漂移提示胶囊 -->
+  <div id="update-pill" class="update-pill hidden" role="status" aria-live="polite">
+    <span class="update-pill-icon">✨</span>
+    <span class="update-pill-text" data-i18n="update.detectedText">检测到新版本补丁已部署</span>
+    <button type="button" id="update-pill-relaunch" class="update-pill-btn" data-i18n="update.relaunchBtn">一键重启生效</button>
+    <button type="button" id="update-pill-later" class="update-pill-close" aria-label="稍后再说" data-i18n-aria="update.laterAria">✕</button>
+  </div>
+</body>
+</html>

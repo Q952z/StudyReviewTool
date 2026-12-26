@@ -1,0 +1,9 @@
+# ============================================================
+# Line-ending policy
+# ------------------------------------------------------------
+# Windows batch scripts (.bat / .cmd) require CRLF line endings
+# so cmd.exe label offsets remain intact across machines.
+# ============================================================
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
