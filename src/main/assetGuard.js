@@ -249,8 +249,9 @@ export function initFreshnessGuard(execPath, isPackaged, opts = {}) {
     initPromise = null
     return { tracked: false, path: '', fingerprint: '', reason: 'dev-mode' }
   }
-  // asar 恒定在 <exe 同级>/resources/app.asar
-  asarPath = path.join(path.dirname(execPath), 'resources', 'app.asar')
+  // 打包态优先使用 process.resourcesPath（Win=<exeDir>/resources，macOS=Contents/Resources）
+  const resourcesDir = process.resourcesPath || path.join(path.dirname(execPath), 'resources')
+  asarPath = path.join(resourcesDir, 'app.asar')
   runtimeVersion = fallbackVer
   coldStartNotes = null
   initPromise = Promise.all([

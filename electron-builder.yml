@@ -58,6 +58,7 @@ npmRebuild: false
 win:
   # 应用默认图标（多套可选图标位于 resources/icons/<key>/）
   icon: resources/icons/purple-gradient/icon.ico
+  artifactName: StudyReviewTool-Portable-${version}-win-${arch}.${ext}
   target:
     # 标准 Windows 安装包（自带 Uninstall 卸载程序并注册到「应用和功能」）
     - target: nsis
@@ -77,14 +78,13 @@ nsis:
   deleteAppDataOnUninstall: false
   artifactName: StudyReviewTool-Setup-${version}-${arch}.${ext}
 
-zip:
-  artifactName: StudyReviewTool-Portable-${version}-${os}-${arch}.${ext}
-
 mac:
   category: public.app-category.productivity
   icon: resources/icons/purple-gradient/icon.png
+  identity: null
   hardenedRuntime: false
   gatekeeperAssess: false
+  artifactName: StudyReviewTool-Portable-${version}-mac-${arch}.${ext}
   target:
     - target: dmg
       arch:

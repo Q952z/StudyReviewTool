@@ -17,6 +17,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import crypto from 'node:crypto'
+import { pathToFileURL } from 'node:url'
 import JSZip from 'jszip'
 import Database from 'better-sqlite3'
 import {
@@ -792,7 +793,25 @@ function buildTrayNativeImage(key) {
   if (!fallbackBuf) return null
   const fallbackImg = nativeImage.createFromBuffer(fallbackBuf)
   if (!fallbackImg || fallbackImg.isEmpty()) return null
-  const targetSize = process.platform === 'darwin' ? 22 : 32
+  if (process.platform === 'darwin') {
+    try {
+      const img1x = fallbackImg.resize({ width: 18, height: 18 })
+      const img2x = fallbackImg.resize({ width: 36, height: 36 })
+      const retinaImg = nativeImage.createEmpty()
+      const buf1x = img1x && !img1x.isEmpty() ? img1x.toPNG() : null
+      const buf2x = img2x && !img2x.isEmpty() ? img2x.toPNG() : null
+      if (buf1x && buf1x.length > 0) {
+        retinaImg.addRepresentation({ scaleFactor: 1, width: 18, height: 18, buffer: buf1x })
+      }
+      if (buf2x && buf2x.length > 0) {
+        retinaImg.addRepresentation({ scaleFactor: 2, width: 36, height: 36, buffer: buf2x })
+      }
+      if (!retinaImg.isEmpty()) return retinaImg
+    } catch {
+      /* 回退至单倍率缩放 */
+    }
+  }
+  const targetSize = process.platform === 'darwin' ? 18 : 32
   try {
     return fallbackImg.resize({ width: targetSize, height: targetSize })
   } catch {
@@ -2502,7 +2521,7 @@ if (!isOfflinePackCli && !gotLock) {
             }
           })
         }
-        return await net.fetch('file://' + file.split('\\').join('/'))
+        return await net.fetch(pathToFileURL(file).href)
       } catch (err) {
         return new Response('error', { status: 500 })
       }
