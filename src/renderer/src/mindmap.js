@@ -3854,6 +3854,7 @@ function buildMarkdownFromBranches(branches) {
 
 function emitSingleTagOrgColumns(lines, items, emitOpts) {
   const en = typeof isEnglish === 'function' && isEnglish()
+  const EN_MONTHS = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
   const sorted = (items || []).slice().sort((a, b) => {
     const da = String((a && a.recordDate) || '')
     const db = String((b && b.recordDate) || '')
@@ -3881,28 +3882,30 @@ function emitSingleTagOrgColumns(lines, items, emitOpts) {
     return
   }
 
-  const splitIntoThreeParts = (baseLabel, list) => {
-    const out = []
-    const n = list.length
-    const base = Math.floor(n / 3)
-    const rem = n % 3
-    let offset = 0
-    for (let i = 0; i < 3; i++) {
-      const size = base + (i < rem ? 1 : 0)
-      if (size <= 0) continue
-      const partLabel = en ? `${baseLabel} Part ${i + 1}/3` : `${baseLabel} (${i + 1}/3)`
-      out.push({ label: partLabel, items: list.slice(offset, offset + size) })
-      offset += size
-    }
-    return out
+  // 单年范围省略冗余年份 YYYY-；跨多年范围保留年份以便区分
+  const uniqueYears = new Set(months.map((ym) => ym.slice(0, 4)))
+  const isSingleYear = uniqueYears.size <= 1
+
+  const formatMonthLabel = (ym) => {
+    const mon = Number(ym.slice(5, 7)) || 1
+    if (isSingleYear) return en ? (EN_MONTHS[mon] || ym) : `${mon}月`
+    return ym
   }
 
   const splitMonthByDecade = (ym, list) => {
-    const buckets = [
-      { label: en ? `${ym} Early` : `${ym} 上旬`, items: [] },
-      { label: en ? `${ym} Mid` : `${ym} 中旬`, items: [] },
-      { label: en ? `${ym} Late` : `${ym} 下旬`, items: [] }
-    ]
+    const mon = Number(ym.slice(5, 7)) || 1
+    const monEn = EN_MONTHS[mon] || ym
+    const buckets = isSingleYear
+      ? [
+          { label: en ? `Early ${monEn}` : `${mon}月上旬`, items: [] },
+          { label: en ? `Mid ${monEn}` : `${mon}月中旬`, items: [] },
+          { label: en ? `Late ${monEn}` : `${mon}月下旬`, items: [] }
+        ]
+      : [
+          { label: en ? `${ym} Early` : `${ym} 上旬`, items: [] },
+          { label: en ? `${ym} Mid` : `${ym} 中旬`, items: [] },
+          { label: en ? `${ym} Late` : `${ym} 下旬`, items: [] }
+        ]
     for (const it of list) {
       const dStr = String((it && it.recordDate) || '')
       const day = Number(dStr.slice(8, 10)) || 1
@@ -3910,11 +3913,7 @@ function emitSingleTagOrgColumns(lines, items, emitOpts) {
       else if (day <= 20) buckets[1].items.push(it)
       else buckets[2].items.push(it)
     }
-    const nonEmpty = buckets.filter((b) => b.items.length > 0)
-    if (nonEmpty.length === 1 && list.length > 15) {
-      return splitIntoThreeParts(ym, list)
-    }
-    return nonEmpty
+    return buckets.filter((b) => b.items.length > 0)
   }
 
   let columns = []
@@ -3924,12 +3923,13 @@ function emitSingleTagOrgColumns(lines, items, emitOpts) {
       const yr = ym.slice(0, 4)
       const mon = Number(ym.slice(5, 7)) || 1
       const q = Math.floor((mon - 1) / 3) + 1
-      const qKey = `${yr} Q${q}`
-      if (!byQuarter.has(qKey)) byQuarter.set(qKey, [])
-      byQuarter.get(qKey).push(...byMonth.get(ym))
+      const qSortKey = `${yr} Q${q}`
+      const qLabel = isSingleYear ? `Q${q}` : `${yr} Q${q}`
+      if (!byQuarter.has(qSortKey)) byQuarter.set(qSortKey, { label: qLabel, items: [] })
+      byQuarter.get(qSortKey).items.push(...byMonth.get(ym))
     }
-    for (const [qKey, qItems] of [...byQuarter.entries()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))) {
-      columns.push({ label: qKey, items: qItems })
+    for (const [, entry] of [...byQuarter.entries()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))) {
+      columns.push(entry)
     }
   } else if (months.length === 1) {
     const ym = months[0]
@@ -3940,7 +3940,7 @@ function emitSingleTagOrgColumns(lines, items, emitOpts) {
       if (list.length > 16) {
         columns.push(...splitMonthByDecade(ym, list))
       } else {
-        columns.push({ label: ym, items: list })
+        columns.push({ label: formatMonthLabel(ym), items: list })
       }
     }
   }

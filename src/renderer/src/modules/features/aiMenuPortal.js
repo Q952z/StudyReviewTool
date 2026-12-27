@@ -136,6 +136,10 @@ function closeActiveAiMenu(opts = null) {
     cur.panel.style.visibility = ''
   }
   if (cur.wrap) cur.wrap.classList.remove('is-open')
+  if (cur._hostRecord) {
+    cur._hostRecord.classList.remove('has-ai-menu')
+    cur._hostRecord = null
+  }
   if (cur.trigger) {
     cur.trigger.setAttribute('aria-expanded', 'false')
     if (opts && opts.restoreFocus && cur.trigger.isConnected && !cur.trigger.disabled) {
@@ -238,6 +242,11 @@ function openAiMenu(entry) {
   // v1.0：先锁死输入卡展开态，再量锚点定位，杜绝 180ms 收缩竞态与空矩形飞移 (0, 0)
   activeAiMenu = entry
   entry.wrap.classList.add('is-open')
+  const hostRecord = entry.wrap && entry.wrap.closest ? entry.wrap.closest('.record-item') : null
+  if (hostRecord) {
+    entry._hostRecord = hostRecord
+    hostRecord.classList.add('has-ai-menu')
+  }
   entry.trigger.setAttribute('aria-expanded', 'true')
   if (entry.scope === 'composer') ctx.syncInputEditingClass()
   if (!positionAiMenuPanel(entry)) {

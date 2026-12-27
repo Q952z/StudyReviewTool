@@ -255,7 +255,7 @@ async function initDashYearSelect() {
 
 const HEAT_PALETTE = ['#ebedf0', '#ffe0cc', '#ffaa66', '#ff6f00', '#c42600']
 
-const HEAT_PALETTE_DARK = ['#232838', '#5a3313', '#a04d00', '#d96600', '#ff7a1a']
+const HEAT_PALETTE_DARK = ['#26262a', '#5a3313', '#a04d00', '#d96600', '#ff7a1a']
 
 function heatLevel(count) {
   const c = Number(count) || 0
@@ -307,11 +307,11 @@ function renderHeatmap(heatmap = lastDashboardHeatmap) {
   // 1) 主题感知文字色：Canvas 是位图不吃 CSS 变量，需 JS 自适配；
   //    Slate-500(浅) / Slate-400(深) 替代原 #9ca3af，对比度大幅提升，避免文字发灰
   const isDark = document.body.dataset.theme === 'dark'
-  const textColor = isDark ? '#94a3b8' : '#64748b'
+  const textColor = isDark ? '#a1a1aa' : '#64748b'
   // v1.0：色板与画布底色动态跟随当前主题 --card-bg，杜绝深色模式白底残留
   const heatPalette = isDark ? HEAT_PALETTE_DARK : HEAT_PALETTE
   const cardBgVar = (getComputedStyle(document.body).getPropertyValue('--card-bg') || '').trim()
-  const canvasBg = cardBgVar || (isDark ? '#161922' : '#ffffff')
+  const canvasBg = cardBgVar || (isDark ? '#18181b' : '#ffffff')
   // 2) 统一字体栈：500 字重 + 11px（比原 10px 提升 10%），原生系统中文字体优先
   const labelFont =
     '500 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif'

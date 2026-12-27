@@ -20,7 +20,7 @@ import './lightbox.css'
     ".lb-img.is-svg, .lb-img[src$='.svg'], .lb-img[src^='data:image/svg+xml'] { background: #ffffff; padding: 8px; border-radius: 8px; box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48); }",
     '.lb-img.is-pannable { cursor: grab; }',
     '.lb-img.is-dragging { cursor: grabbing; }',
-    '.lb-ql-toast { position: fixed; right: 24px; bottom: 24px; z-index: 20; padding: 8px 14px; border-radius: 10px; background: rgba(20, 22, 28, 0.88); border: 1px solid rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.94); font-size: 12.5px; pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity 0.18s ease, transform 0.18s ease; }',
+    '.lb-ql-toast { position: fixed; right: 24px; bottom: 24px; z-index: 20; padding: 8px 14px; border-radius: 10px; background: rgba(17, 17, 19, 0.88); border: 1px solid rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.94); font-size: 12.5px; pointer-events: none; opacity: 0; transform: translateY(6px); transition: opacity 0.18s ease, transform 0.18s ease; }',
     '.lb-ql-toast.show { opacity: 1; transform: translateY(0); }'
   ].join('\n')
   ;(document.head || document.documentElement).appendChild(style)

@@ -995,8 +995,8 @@ function createWindow({ forceShow = false } = {}) {
     // 保证"点击托盘瞬间丝滑呼出"（页面已在后台渲染好，无需冷启动）。
     // forceShow：窗口被意外销毁后重建时必须无条件显示，不能继承 --hidden 的静默语义。
     show: forceShow || !isSilentStart,
-    // 窗口底色跟随三态解析结果（含 system），与 style.css 深色 --bg(#0f1117) 严格对齐，彻底消除首帧闪白
-    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0f1117' : '#f5f6fa',
+    // 窗口底色跟随三态解析结果（含 system），与 style.css 深色 --bg(#111113) 严格对齐，彻底消除首帧闪白
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#111113' : '#f5f6fa',
     // Windows 任务栏/Alt-Tab 使用窗口图标；打包后也显式指定，避免落回 Electron 默认图标。
     // v76.7：改为把图标落成 userData 下的真实文件（资源在 asar 里时原生接口读不到）。
     // v76.19：统一走 windowIconOption() —— Windows 交给 .ico 路径（系统按需取 16/24/32 小尺寸

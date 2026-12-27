@@ -443,7 +443,7 @@ const REVIEW_TOPBAR_OPEN_Y = 22
 
 const REVIEW_TOPBAR_BUFFER_PX = 26
 
-const REVIEW_TOPBAR_HIDE_MS = 380
+const REVIEW_TOPBAR_HIDE_MS = 120
 
 function getReviewTopbarTop() {
   const dino = document.querySelector('.dino-bar')

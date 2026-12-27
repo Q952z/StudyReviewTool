@@ -22961,3 +22961,351 @@ body[data-theme='dark'] .mm-layout-menu {
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.46), 0 2px 8px rgba(0, 0, 0, 0.24);
 }
 
+
+
+/* ============================================================================
+   v1.0 · Phase B：中性石墨灰深色体系 + 记忆顶栏直角无白线 + 导图点阵 + 幽灵态卡片按钮
+   ============================================================================ */
+
+/* 1. 深色模式中性石墨灰阶梯（L0 #111113 / L1 #18181b / L2 #202024 / L3 #27272c）与 3 套沉稳白字主色 */
+body[data-theme='dark'] {
+  --bg: #111113;
+  --card-bg: #18181b;
+  --surface-2: #202024;
+  --soft-bg: #1c1c20;
+  --soft-bg-2: #222226;
+  --pill-bg: #27272c;
+  --pill-bg-hover: #303036;
+  --input-bg: #1c1c20;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #e4e4e7;
+  --muted: #a1a1aa;
+  --text-light: #a1a1aa;
+  --text-tertiary: #8e8e98;
+  --placeholder: #8e8e98;
+  --primary: #6456e5;
+  --primary-hover: #5648d9;
+  --primary-fg: #ffffff;
+  --primary-soft: rgba(100, 86, 229, 0.18);
+  --primary-softer: rgba(100, 86, 229, 0.26);
+  --accent-ink: #a5a2ff;
+  --badge-period-text: #a5a2ff;
+  --mm-bal-root-fill: #202024;
+  --mm-bal-root-border: rgba(255, 255, 255, 0.14);
+}
+
+body[data-theme='dark'][data-accent='blue'] {
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-fg: #ffffff;
+  --primary-soft: rgba(37, 99, 235, 0.20);
+  --primary-softer: rgba(37, 99, 235, 0.28);
+  --accent-ink: #60a5fa;
+  --badge-period-text: #60a5fa;
+}
+
+body[data-theme='dark'][data-accent='orange'] {
+  --primary: #c2410c;
+  --primary-hover: #a8370a;
+  --primary-fg: #ffffff;
+  --primary-soft: rgba(194, 65, 12, 0.20);
+  --primary-softer: rgba(194, 65, 12, 0.28);
+  --accent-ink: #fb923c;
+  --badge-period-text: #fb923c;
+}
+
+/* 1.2 深色文本可读性兜底（高对比度柔亮墨色，避免压深按钮主色影响暗底文字） */
+body[data-theme='dark'] .history-day-title,
+body[data-theme='dark'] .search-item .s-date,
+body[data-theme='dark'] .search-item .s-src,
+body[data-theme='dark'] .ol-source .ol-date,
+body[data-theme='dark'] .ol-item > summary::before,
+body[data-theme='dark'] .ol-item[open] > summary,
+body[data-theme='dark'] .ol-record-plus,
+body[data-theme='dark'] .claude-period-info,
+body[data-theme='dark'] .day-drill-jump,
+body[data-theme='dark'] .btn-batch-cat-inline,
+body[data-theme='dark'] .ss-title-action-btn,
+body[data-theme='dark'] .mm-chip-cat,
+body[data-theme='dark'] .mem-tag-badge,
+body[data-theme='dark'] .mm-pack-btn,
+body[data-theme='dark'] .offline-drop b,
+body[data-theme='dark'] .ai-badge,
+body[data-theme='dark'] .mm-suspend-entry b,
+body[data-theme='dark'] .mm-susp-restore,
+body[data-theme='dark'] .trash-kind-tag,
+body[data-theme='dark'] .trash-filter-pill.active,
+body[data-theme='dark'] .dict-row.active,
+body[data-theme='dark'] .update-ver-pill.is-next,
+body[data-theme='dark'] .update-tag.is-new,
+body[data-theme='dark'] .update-release-badge-icon,
+body[data-theme='dark'] #update-pill .update-pill-icon,
+body[data-theme='dark'] #btn-toggle-save-meta.has-selection,
+body[data-theme='dark'] #btn-toggle-save-meta .cat-btn-clear,
+body[data-theme='dark'] .mindmap-filters .chip.on,
+body[data-theme='dark'] .demo-seed-empty-btn,
+body[data-theme='dark'] .demo-seed-clear-btn,
+body[data-theme='dark'] .mobile-addr-copy,
+body[data-theme='dark'] .tunnel-strong,
+body[data-theme='dark'] #settings-modal .settings-panel[data-panel='memory'] .settings-panel-title .memory-cta-btn {
+  color: var(--accent-ink);
+}
+
+/* 1.3 全站蓝紫暗底硬编码孤岛统一收口至中性石墨灰 */
+body[data-theme='dark'] .topbar {
+  background: rgba(24, 24, 27, 0.94);
+  border-bottom: 1px solid var(--border);
+}
+
+body[data-theme='dark'] .record-fold-fade {
+  background: linear-gradient(to bottom, rgba(24, 24, 27, 0), rgba(24, 24, 27, 0.96));
+}
+
+body[data-theme='dark'] #records-list .record-item:not(:hover) .record-fold-fade,
+body[data-theme='dark'] #records-list .record-item:hover .record-fold-fade {
+  background: linear-gradient(to bottom, rgba(32, 32, 36, 0), rgba(32, 32, 36, 0.96));
+}
+
+body[data-theme='dark'] .unified-composer {
+  background: var(--input-bg, #1c1c20);
+  border-color: var(--border);
+}
+
+body[data-theme='dark'] .unified-composer.has-attachments .composer-attachments {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+body[data-theme='dark'] .cat-popover,
+body[data-theme='dark'] .cat-sub-popover {
+  background: #202024;
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48);
+}
+
+body[data-theme='dark'] .cat-pop-inline-input {
+  background: #18181b;
+  color: #e4e4e7;
+}
+
+body[data-theme='dark'] .cat-pop-footer {
+  background: #202024;
+}
+
+body[data-theme='dark'] .record-inline-box {
+  background: var(--input-bg, #1c1c20);
+}
+
+body[data-theme='dark'] :is(input, textarea)::placeholder {
+  color: rgba(161, 161, 170, 0.62);
+}
+
+body[data-theme='dark'] .ai-menu-panel {
+  background: #202024;
+  border-color: rgba(255, 255, 255, 0.10);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+body[data-theme='dark'].is-review-focus #mm-tagbar.is-open {
+  background: #1c1c20;
+  border-color: rgba(255, 255, 255, 0.10);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.52);
+}
+
+body[data-theme='dark'] .scroll-latest-pill {
+  background: rgba(32, 32, 36, 0.94);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #d4d4d8;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.44), 0 1px 4px rgba(0, 0, 0, 0.28);
+}
+
+body[data-theme='dark'] .scroll-latest-pill:hover {
+  background: rgba(44, 44, 50, 0.98);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #f4f4f5;
+}
+
+body[data-theme='dark'] svg.markmap:not(.mm-custom-layout) g.markmap-node[data-depth='0'] > foreignObject > div > div,
+body[data-theme='dark'] svg.markmap:not(.mm-custom-layout) g.markmap-node[data-path='1'] > foreignObject > div > div,
+body[data-theme='dark'] svg.markmap:not(.mm-custom-layout) g.markmap-node.mm-root-text > foreignObject > div > div {
+  background: var(--mm-bal-root-fill, #202024);
+  border-color: var(--mm-bal-root-border, rgba(255, 255, 255, 0.14));
+  color: var(--text);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.36);
+}
+
+body[data-theme='dark'] svg.markmap:not(.mm-custom-layout) g.markmap-node[data-depth='0'] svg.lucide,
+body[data-theme='dark'] svg.markmap:not(.mm-custom-layout) g.markmap-node[data-path='1'] svg.lucide,
+body[data-theme='dark'] svg.mm-custom-layout .mml-node-content.is-root,
+body[data-theme='dark'] svg.mm-custom-layout .mml-node-content.is-root svg.lucide {
+  color: var(--text);
+}
+
+/* 2. 记忆复习深色滑出顶栏去亮白边线 + 左下角完整直角矩形 */
+body.is-review-focus .topbar > .review-topbar-bg {
+  border-bottom-left-radius: 0;
+  border-left: none;
+}
+
+body[data-theme='dark'].is-review-focus .topbar > .review-topbar-bg {
+  background: var(--card-bg, #18181b);
+  border-left: none;
+  border-left-color: transparent;
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+}
+
+/* 3. 思维导图双主题柔和点阵画布底纹（保留现状图标根节点，不影响导出白底图片） */
+#mindmap-container,
+#history-mindmap-container {
+  background-image: radial-gradient(circle, rgba(15, 23, 42, 0.085) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+body[data-theme='dark'] #mindmap-container,
+body[data-theme='dark'] #history-mindmap-container {
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* 4. 左侧记录卡片操作按钮幽灵态降噪（常态轻量隐退，悬停/聚焦/AI 菜单展开时清晰显现） */
+#records-list .record-actions {
+  opacity: 0.38;
+  transition: opacity 160ms ease;
+}
+
+#records-list .record-actions .record-regen-btn.ai-menu-trigger {
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+body[data-theme='dark'] #records-list .record-actions .record-regen-btn.ai-menu-trigger {
+  color: var(--muted);
+  background: transparent;
+  border-color: transparent;
+}
+
+#records-list .record-item:hover .record-actions,
+#records-list .record-item:focus-within .record-actions,
+#records-list .record-item.has-ai-menu .record-actions {
+  opacity: 1;
+}
+
+#records-list .record-item:hover .record-actions .record-regen-btn.ai-menu-trigger,
+#records-list .record-item:focus-within .record-actions .record-regen-btn.ai-menu-trigger,
+#records-list .record-item.has-ai-menu .record-actions .record-regen-btn.ai-menu-trigger {
+  color: var(--text, #1e293b);
+  background: rgba(15, 23, 42, 0.045);
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+#records-list .record-item:hover .record-actions .record-regen-btn.ai-menu-trigger:hover:not(:disabled),
+#records-list .record-item:focus-within .record-actions .record-regen-btn.ai-menu-trigger:hover:not(:disabled),
+#records-list .record-item.has-ai-menu .record-actions .record-regen-btn.ai-menu-trigger:hover:not(:disabled) {
+  background: rgba(15, 23, 42, 0.085);
+  border-color: rgba(15, 23, 42, 0.20);
+}
+
+body[data-theme='dark'] #records-list .record-item:hover .record-actions .record-regen-btn.ai-menu-trigger,
+body[data-theme='dark'] #records-list .record-item:focus-within .record-actions .record-regen-btn.ai-menu-trigger,
+body[data-theme='dark'] #records-list .record-item.has-ai-menu .record-actions .record-regen-btn.ai-menu-trigger {
+  color: var(--text, #e4e4e7);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+body[data-theme='dark'] #records-list .record-item:hover .record-actions .record-regen-btn.ai-menu-trigger:hover:not(:disabled),
+body[data-theme='dark'] #records-list .record-item:focus-within .record-actions .record-regen-btn.ai-menu-trigger:hover:not(:disabled),
+body[data-theme='dark'] #records-list .record-item.has-ai-menu .record-actions .record-regen-btn.ai-menu-trigger:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+#records-list .record-actions .record-regen-btn.danger:hover:not(:disabled) {
+  color: #dc2626;
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.22);
+}
+
+body[data-theme='dark'] #records-list .record-actions .record-regen-btn.danger:hover:not(:disabled) {
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+
+/* ============================================================================
+   v1.0 · Phase B 返修：深色专注态顶栏透明让位 + 22 中性控件还原 + 深色柔和悬停与弹窗边
+   ============================================================================ */
+
+/* 1. P0：压过暗色常规顶栏，恢复深色记忆复习专注态整条顶栏透明，彻底露清左上角分类标签胶囊 */
+body[data-theme='dark'].is-review-focus .topbar {
+  background: transparent;
+  border-bottom: 1px solid transparent;
+  box-shadow: none;
+}
+
+/* 2. P1：将 22 个已去紫中性控件精准还原为中性柔白/浅灰（保留真正主题色语义控件） */
+body[data-theme='dark'] .search-item .s-date,
+body[data-theme='dark'] .claude-period-info,
+body[data-theme='dark'] .day-drill-jump,
+body[data-theme='dark'] .btn-batch-cat-inline,
+body[data-theme='dark'] .ss-title-action-btn,
+body[data-theme='dark'] .mm-suspend-entry b,
+body[data-theme='dark'] .mm-susp-restore,
+body[data-theme='dark'] .trash-filter-pill.active,
+body[data-theme='dark'] .dict-row.active,
+body[data-theme='dark'] .update-ver-pill.is-next,
+body[data-theme='dark'] .update-release-badge-icon,
+body[data-theme='dark'] #update-pill .update-pill-icon,
+body[data-theme='dark'] #btn-toggle-save-meta.has-selection,
+body[data-theme='dark'] #btn-toggle-save-meta .cat-btn-clear,
+body[data-theme='dark'] .demo-seed-empty-btn,
+body[data-theme='dark'] .demo-seed-clear-btn,
+body[data-theme='dark'] .mobile-addr-copy,
+body[data-theme='dark'] .tunnel-strong,
+body[data-theme='dark'] .memory-cta-btn,
+body[data-theme='dark'] #settings-modal .settings-panel[data-panel='memory'] .settings-panel-title .memory-cta-btn {
+  color: var(--text);
+}
+
+body[data-theme='dark'] .search-item .s-src,
+body[data-theme='dark'] .trash-kind-tag {
+  color: var(--text-light);
+}
+
+body[data-theme='dark'] .update-tag.is-new {
+  color: #7dd3fc;
+}
+
+/* 3. P1：深色搜索项与自由浏览按钮中性柔悬停 + 深色弹窗边框柔化对齐浮层菜单 */
+body[data-theme='dark'] .search-item:hover,
+body[data-theme='dark'] .mm-browse-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+body[data-theme='dark'] .modal {
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+/* 4. P2：触屏无 hover 设备记录卡片操作区可见性兜底 */
+@media (hover: none) {
+  #records-list .record-actions {
+    opacity: 0.92;
+  }
+}
+
+
+/* ============================================================================
+   v1.0 · 记忆复习滑出顶栏移出快速干脆回收过渡
+   ============================================================================ */
+body.is-review-focus .topbar {
+  transition: transform 0.14s cubic-bezier(0.4, 0, 1, 1), opacity 0.14s cubic-bezier(0.4, 0, 1, 1);
+}
+
+body.is-review-focus.is-review-topbar-open .topbar {
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}

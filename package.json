@@ -1,6 +1,6 @@
 {
   "name": "study-review-tool",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Local-first AI learning review & FSRS spaced-repetition desktop app with interactive mind maps and Obsidian sync",
   "main": "./out/main/index.js",
   "author": "Q952z",
