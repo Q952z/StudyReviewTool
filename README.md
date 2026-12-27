@@ -42,11 +42,11 @@
 
 ## 界面预览
 
-### <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/icons/mindmap-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/icons/mindmap-light.svg" /><img src="./docs/assets/icons/mindmap-light.svg" width="18" height="18" align="absmiddle" alt="" /></picture> 今日复盘与交互式思维导图 — 中性石墨灰深色模式与柔和点阵画布
+### <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/icons/mindmap-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/icons/mindmap-light.svg" /><img src="./docs/assets/icons/mindmap-light.svg" width="18" height="18" align="absmiddle" alt="" /></picture> 今日复盘与交互式思维导图 — 清爽浅色主界面与柔和点阵画布
 
 左侧随手记录工作周会、读书笔记或日常感悟，操作按钮常态自动降噪；右侧实时长出可缩放、可折叠、可导出高清 PNG 的结构化思维导图。
 
-<img src="./docs/screenshots/01-today-mindmap-dark.png" width="100%" alt="今日复盘与思维导图（中性石墨灰深色模式）" />
+<img src="./docs/screenshots/01-today-mindmap-light.png" width="100%" alt="今日复盘与思维导图（清爽浅色模式）" />
 
 <br/>
 
@@ -54,7 +54,7 @@
 
 复盘沉淀的要点自动转为记忆卡片，由现代 `ts-fsrs` 算法动态排期；专注态自动隐退顶栏，按「忘记 / 模糊 / 掌握」轻松抗遗忘，还支持一键导出单文件 HTML 到 iPad / 手机离线刷卡。
 
-<img src="./docs/screenshots/02-memory-fsrs-dark.png" width="100%" alt="FSRS 科学记忆复习专注态（深色模式）" />
+<img src="./docs/screenshots/02-memory-fsrs-light.png" width="100%" alt="FSRS 科学记忆复习专注态（清爽浅色模式）" />
 
 <br/>
 
@@ -94,7 +94,7 @@
 - <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/icons/memory-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/icons/memory-light.svg" /><img src="./docs/assets/icons/memory-light.svg" width="18" height="18" align="absmiddle" alt="" /></picture> **现代 FSRS 记忆复习闭环**：复盘要点自动入卡，支持专注复习、纯浏览刷题、每日提醒，以及导出**单文件离线 HTML** 到 iPad / iPhone 旅途无网刷卡并自动回导进度。
 - <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/icons/heatmap-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/icons/heatmap-light.svg" /><img src="./docs/assets/icons/heatmap-light.svg" width="18" height="18" align="absmiddle" alt="" /></picture> **可视化成长轨迹与周期复盘**：年度打卡热力图、连续复盘统计、分类占比环形图与「历史上的今天」；历史页支持时间线、思维导图、周/月/年总结与行动建议清单。
 - <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/icons/sync-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/icons/sync-light.svg" /><img src="./docs/assets/icons/sync-light.svg" width="18" height="18" align="absmiddle" alt="" /></picture> **Obsidian 生态联动与安全迁移**：支持单向实时镜像同步到本地 Obsidian Vault（严守锚点绝不覆盖手写笔记）；内置跨平台 `.zip` 全量备份导出与坏库拦截回滚导入，支持局域网扫码手机双向录入。
-- <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/icons/download-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/icons/download-light.svg" /><img src="./docs/assets/icons/download-light.svg" width="18" height="18" align="absmiddle" alt="" /></picture> **打磨入微的双端桌面质感**：原生支持 Windows（`x64`）与 macOS（`arm64` / `x64`），中英双语即时切换、内置 `Inter` 字体、中性石墨灰深色 + 6 套主题配色，并内置可选**顶部像素小恐龙彩蛋**（可在「设置 → 外观」自由开关）。
+- <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/icons/download-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/icons/download-light.svg" /><img src="./docs/assets/icons/download-light.svg" width="18" height="18" align="absmiddle" alt="" /></picture> **打磨入微的双端桌面质感**：原生支持 Windows（`x64`）与 macOS（`arm64` / `x64`），中英双语即时切换、内置 `Inter` 字体、清爽浅色 &amp; 中性石墨灰深色双主题切换 + 6 套主题配色，并内置可选**顶部像素小恐龙彩蛋**（可在「设置 → 外观」自由开关）。
 
 ---
 

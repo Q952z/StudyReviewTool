@@ -42,11 +42,11 @@
 
 ## Screenshots
 
-### <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/icons/mindmap-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/icons/mindmap-light.svg" /><img src="./docs/assets/icons/mindmap-light.svg" width="18" height="18" align="absmiddle" alt="" /></picture> Daily Review &amp; Interactive Mind Maps — Neutral Graphite Dark Mode &amp; Dot-Grid Canvas
+### <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/icons/mindmap-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/icons/mindmap-light.svg" /><img src="./docs/assets/icons/mindmap-light.svg" width="18" height="18" align="absmiddle" alt="" /></picture> Daily Review &amp; Interactive Mind Maps — Crisp Light Workspace &amp; Dot-Grid Canvas
 
 Jot down work meetings, reading notes, or evening reflections with calm ghost-state card controls while an interactive, zoomable, PNG-exportable mind map grows in real time on the right.
 
-<img src="./docs/screenshots/01-today-mindmap-dark.png" width="100%" alt="Daily Review and Interactive Mind Map in Neutral Graphite Dark Mode" />
+<img src="./docs/screenshots/01-today-mindmap-light.png" width="100%" alt="Daily Review and Interactive Mind Map in Crisp Light Mode" />
 
 <br/>
 
@@ -54,7 +54,7 @@ Jot down work meetings, reading notes, or evening reflections with calm ghost-st
 
 Review takeaways automatically become flashcards scheduled by modern `ts-fsrs`. Focus mode auto-hides the top bar for calm recall (*Forgot / Fuzzy / Mastered*), with 1-click single-file HTML export for Wi-Fi-free review on iPad or iPhone.
 
-<img src="./docs/screenshots/02-memory-fsrs-dark.png" width="100%" alt="FSRS Spaced-Repetition Focus Mode in Dark Theme" />
+<img src="./docs/screenshots/02-memory-fsrs-light.png" width="100%" alt="FSRS Spaced-Repetition Focus Mode in Crisp Light Theme" />
 
 <br/>
 
@@ -94,7 +94,7 @@ Visualize your year-long consistency at a glance. Click any heatmap cell to dril
 - <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/icons/memory-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/icons/memory-light.svg" /><img src="./docs/assets/icons/memory-light.svg" width="18" height="18" align="absmiddle" alt="" /></picture> **Modern FSRS Spaced Repetition**: Review points convert into scheduled flashcards automatically, supporting focus sessions, Free Browse, reminders, and **single-file offline HTML export** for iPad/iPhone with progress re-import.
 - <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/icons/heatmap-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/icons/heatmap-light.svg" /><img src="./docs/assets/icons/heatmap-light.svg" width="18" height="18" align="absmiddle" alt="" /></picture> **Visual Growth &amp; Periodic Reviews**: Annual contribution heatmap, streak tracking, category donut chart, and "On This Day" flashbacks—plus Timeline, Mind Map, Period Summaries, and Action Items in History.
 - <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/icons/sync-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/icons/sync-light.svg" /><img src="./docs/assets/icons/sync-light.svg" width="18" height="18" align="absmiddle" alt="" /></picture> **Obsidian Sync &amp; Safe `.zip` Migration**: Real-time one-way mirror to your local Obsidian Vault (strictly protecting handwritten notes below anchors); fast cross-platform `.zip` backup/restore with corrupted-DB rollback and LAN QR mobile capture.
-- <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/icons/download-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/icons/download-light.svg" /><img src="./docs/assets/icons/download-light.svg" width="18" height="18" align="absmiddle" alt="" /></picture> **Crafted Windows &amp; macOS Desktop Polish**: Native builds for Windows (`x64`) and macOS (`arm64` / `x64`), instant Chinese/English switching, bundled `Inter` variable font, neutral graphite dark mode across 6 themes, and an optional **Top Pixel Dino Runner easter egg** toggleable anytime in **Settings → Appearance**.
+- <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/icons/download-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./docs/assets/icons/download-light.svg" /><img src="./docs/assets/icons/download-light.svg" width="18" height="18" align="absmiddle" alt="" /></picture> **Crafted Windows &amp; macOS Desktop Polish**: Native builds for Windows (`x64`) and macOS (`arm64` / `x64`), instant Chinese/English switching, bundled `Inter` variable font, crisp light &amp; neutral graphite dark mode switching across 6 themes, and an optional **Top Pixel Dino Runner easter egg** toggleable anytime in **Settings → Appearance**.
 
 ---
 
