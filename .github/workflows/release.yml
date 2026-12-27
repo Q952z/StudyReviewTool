@@ -62,16 +62,90 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
       - name: Download all platform artifacts
         uses: actions/download-artifact@v4
         with:
           path: artifacts
           merge-multiple: true
 
+      - name: Generate Chinese release notes
+        shell: bash
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+          REPO_SLUG: ${{ github.repository }}
+          OUT_FILE: ${{ runner.temp }}/release-notes.md
+        run: |
+          node - <<'EOF'
+          const fs = require('node:fs');
+          const tag = process.env.TAG_NAME || 'v0.0.0';
+          const repo = process.env.REPO_SLUG || 'Q952z/StudyReviewTool';
+          const outFile = process.env.OUT_FILE;
+
+          const sections = { new: [], improve: [], fix: [] };
+          let releaseDate = '';
+
+          try {
+            const raw = JSON.parse(fs.readFileSync('resources/update-notes.json', 'utf8'));
+            if (raw && typeof raw.date === 'string') releaseDate = raw.date.trim();
+            const items = Array.isArray(raw?.zh?.items) ? raw.zh.items : [];
+            for (const item of items) {
+              const title = String(item?.title || '').trim();
+              if (!title) continue;
+              const bucket = sections[item?.tag] ? item.tag : 'improve';
+              sections[bucket].push(title);
+            }
+          } catch {
+            // 读取异常时走下方中文兜底说明
+          }
+
+          const lines = [];
+          lines.push(`## ${tag} 更新内容` + (releaseDate ? `（${releaseDate}）` : ''));
+          lines.push('');
+
+          const ordered = [
+            ['new', '### 新增'],
+            ['improve', '### 优化'],
+            ['fix', '### 修复']
+          ];
+          let hasAny = false;
+          for (const [key, heading] of ordered) {
+            if (sections[key].length === 0) continue;
+            hasAny = true;
+            lines.push(heading);
+            for (const t of sections[key]) lines.push(`- ${t}`);
+            lines.push('');
+          }
+
+          if (!hasAny) {
+            lines.push('- 例行版本打包与稳定性维护更新。');
+            lines.push('');
+          }
+
+          lines.push('---');
+          lines.push('');
+          lines.push('### 下载选包说明');
+          lines.push('- **Windows 安装版（推荐）**：`StudyReviewTool-Setup-<版本>-x64.exe`（卸载默认保留本地数据）');
+          lines.push('- **Windows 绿色便携版**：`StudyReviewTool-Portable-<版本>-win-x64.zip`（解压即用）');
+          lines.push('- **macOS Apple 芯片（M1–M4）**：`StudyReviewTool-<版本>-mac-arm64.dmg`');
+          lines.push('- **macOS Intel 芯片**：`StudyReviewTool-<版本>-mac-x64.dmg`');
+          lines.push('- **macOS 首次打开提示放行**：开源版未签名，如提示「已损坏」或「无法验证开发者」，终端执行 `xattr -cr /Applications/StudyReviewTool.app` 即可。');
+          lines.push('');
+          lines.push(`- 历史版本与完整发布记录：https://github.com/${repo}/releases`);
+
+          fs.writeFileSync(outFile, lines.join('\n') + '\n', 'utf8');
+          EOF
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          generate_release_notes: true
+          name: "${{ github.ref_name }} 更新发布"
+          body_path: "${{ runner.temp }}/release-notes.md"
+          generate_release_notes: false
           files: |
             artifacts/*.exe
             artifacts/*.dmg
