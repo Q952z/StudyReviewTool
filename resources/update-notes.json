@@ -1,19 +1,31 @@
 {
-  "version": "1.1.0",
-  "date": "2026-12-27",
+  "version": "1.1.1",
+  "date": "2026-12-29",
   "zh": {
     "items": [
       {
         "tag": "new",
-        "title": "思维导图新增柔和点阵画布，历史按年导图按上中下旬整洁分组"
+        "title": "编辑记录新增「整理碎换行」按钮，一键合并粘贴带入的半句回车"
       },
       {
         "tag": "improve",
-        "title": "深色模式焕新为中性石墨灰，记录卡片操作按钮常态自动降噪"
+        "title": "桌面端与 iPad 离线复习均改为线性翻页，到首尾自动止步不乱序"
+      },
+      {
+        "tag": "improve",
+        "title": "思维导图与快捷预览框加宽并温和拼平碎换行，搜索摘要不再切断英文词"
       },
       {
         "tag": "fix",
-        "title": "修好深色复习顶栏遮挡标签问题，鼠标移出后回收更干脆"
+        "title": "修复复习日期跨时区解析偏差，排期始终按本地日期准确计算"
+      },
+      {
+        "tag": "fix",
+        "title": "修复 iPad 离线页大图灯箱按键穿透，并拦截组合键误触评分"
+      },
+      {
+        "tag": "fix",
+        "title": "修复快速切换复习胶囊时的状态串台，补齐空格预览与输入法按键防误触"
       }
     ]
   },
@@ -21,15 +33,27 @@
     "items": [
       {
         "tag": "new",
-        "title": "Added subtle dot-grid mindmap canvas and clean decade history columns"
+        "title": "Added a Fix Line Breaks button in Edit Entry to clean pasted mid-sentence breaks"
       },
       {
         "tag": "improve",
-        "title": "Refreshed dark mode to neutral graphite and softened card action buttons"
+        "title": "Switched desktop and iPad offline review navigation to linear stepping with edge stops"
+      },
+      {
+        "tag": "improve",
+        "title": "Widened mindmaps and quick preview, smoothed broken wraps, and stopped mid-word search breaks"
       },
       {
         "tag": "fix",
-        "title": "Fixed dark review topbar overlap and sped up topbar auto-hide"
+        "title": "Fixed review date parsing so scheduling always follows your local calendar day"
+      },
+      {
+        "tag": "fix",
+        "title": "Blocked key pass-through while viewing lightbox images and ignored modifier combos on iPad"
+      },
+      {
+        "tag": "fix",
+        "title": "Prevented stale state on rapid tag switches and tightened Space preview and IME guards"
       }
     ]
   }

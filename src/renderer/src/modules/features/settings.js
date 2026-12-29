@@ -3,7 +3,7 @@
 // 设置弹窗全部面板（外观、AI 模型组合框、手机端二维码、个人记忆、应用图标、快捷键、回收站与备份同步）
 // 架构红线：仅静态依赖 core/* 与共享基础库，严禁直接 import 同级 features/*。
 // ============================================================================
-import { $, hide, show, renderThemeSeg, updateAccentSwatches, setStatus, showToast, confirmDialog, escapeHtml, resetAllTwoStepConfirms, bindTwoStepConfirm, hideStatusPill } from '../core/domUtils.js'
+import { $, hide, show, isImeCooling, renderThemeSeg, updateAccentSwatches, setStatus, showToast, confirmDialog, escapeHtml, resetAllTwoStepConfirms, bindTwoStepConfirm, hideStatusPill } from '../core/domUtils.js'
 import { isEnglish, t, getLangPref, tCategory, tTag } from '../../i18n.js'
 import { icon, hydrateIcons } from '../../icons.js'
 import { closeAllDropdowns, invalidateCalMarks, enhanceSelect } from '../../ui.js'
@@ -1695,6 +1695,7 @@ function ensureAIModelSettingsEnhancements() {
       openAIModelDropdown(modelInput.value)
     })
     modelInput.addEventListener('keydown', (e) => {
+      if (isImeCooling(e)) return
       const curDd = $('#ai-model-dropdown')
       const isOpen = Boolean(curDd && !curDd.classList.contains('hidden'))
       if (e.key === 'Escape') {

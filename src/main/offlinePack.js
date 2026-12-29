@@ -503,6 +503,16 @@ function clientRuntime() {
    *   · 有卡 → 进纯浏览模式，铺该分类全量卡片，底部换成「上一张 / 下一张」；
    *   · 一张卡都没有（极端）→ 卡片区给一句人话，绝不隐藏舞台。
    */
+  function syncNavButtons() {
+    var pv = $('btn-prev'), nx = $('btn-next')
+    if (!pv && !nx) return
+    var browse = inBrowse()
+    var total = browse ? allCardsOfTag().length : S.queue.length
+    var idx = browse ? Math.min(Math.max(0, S.bidx | 0), Math.max(0, total - 1)) : (S.idx | 0)
+    if (pv) pv.disabled = total < 2 || idx <= 0
+    if (nx) nx.disabled = total < 2 || idx >= total - 1
+  }
+
   function renderCard() {
     var stage = $('card-stage')
     var body = $('card-body')
@@ -518,6 +528,7 @@ function clientRuntime() {
       body.innerHTML = '<div class="back-cols"><div class="back-left">' +
         '<div class="q">该分类暂时没有卡片</div></div></div>'
       renderStats()
+      syncNavButtons()
       return
     }
 
@@ -556,6 +567,7 @@ function clientRuntime() {
     if (body) body.scrollTop = 0
 
     renderStats()
+    syncNavButtons()
   }
 
   // ---- 图片灯箱：单指拖动 + 双指捏合无级缩放 + 双击放大/还原 ----
@@ -612,18 +624,22 @@ function clientRuntime() {
   }
 
   function go(delta) {
-    // v76.96.1：纯浏览模式 → 在该分类**全量卡片**里首尾循环
+    // 线性翻页：首尾止步，不环形回绕（与桌面端一致）
     if (inBrowse()) {
       var total = allCardsOfTag().length
-      if (!total) return
-      S.bidx = (S.bidx + delta + total) % total
+      if (total < 2) return
+      var nextB = S.bidx + delta
+      if (nextB < 0 || nextB >= total) return
+      S.bidx = nextB
       swapAnim(renderCard)
       persist()
       return
     }
     var n = S.queue.length
-    if (!n) return
-    S.idx = (S.idx + delta + n) % n
+    if (n < 2) return
+    var nextI = S.idx + delta
+    if (nextI < 0 || nextI >= n) return
+    S.idx = nextI
     swapAnim(renderCard)
     persist()
   }
@@ -1050,13 +1066,20 @@ function clientRuntime() {
     bindSwipe($('card-stage'))
 
     document.addEventListener('keydown', function (e) {
-      if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return
+      if (e.isComposing || e.keyCode === 229 || e.ctrlKey || e.metaKey || e.altKey) return
+      var tgt = e.target
+      if (tgt && (/INPUT|TEXTAREA|SELECT/.test(tgt.tagName) || tgt.isContentEditable)) return
+      var lb = $('lightbox')
+      if (lb && lb.classList.contains('on')) {
+        if (e.key === 'Escape') { e.preventDefault(); closeLightbox() }
+        return
+      }
       // v76.96.0：空格键不再翻面/打分，只保留浏览器原生的滚动行为
       if (e.key === '1' || e.key === '2' || e.key === '3') rate(Number(e.key))
       else if (e.key === 'ArrowLeft') go(-1)
       else if (e.key === 'ArrowRight') go(1)
       else if (e.key === 'Backspace') { e.preventDefault(); doUndo() }
-      else if (e.key === 'Escape') { $('lightbox').classList.remove('on') }
+      else if (e.key === 'Escape') { closeLightbox() }
     })
 
     // 极简恢复提示：只有真的有进度时才出，2 秒淡出
@@ -1178,6 +1201,7 @@ body.browse #ratebar,body.browse .subbar{display:none}
   border:1px solid var(--line);background:var(--card);color:var(--text);
   transition:transform .16s cubic-bezier(.22,1,.36,1),background .16s ease}
 #browsebar button:active{transform:scale(.97);background:var(--soft)}
+#browsebar button:disabled{opacity:.42;cursor:not-allowed}
 /* v76.95.9：卡内日期行整体删除（顶部标签 + 进度条已足够），这里换成代码排版 */
 .q{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;
   font-size:var(--fs);line-height:1.75;letter-spacing:.01em}

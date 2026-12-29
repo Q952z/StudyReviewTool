@@ -445,6 +445,7 @@ const moduleCtx = {
   get mindmapForceNext() { return todayMod.mindmapForceNext }, set mindmapForceNext(v) { todayMod.mindmapForceNext = v },
   get mindmapFullscreen() { return mindmapBridgeMod.mindmapFullscreen }, set mindmapFullscreen(v) { mindmapBridgeMod.mindmapFullscreen = v },
   get mmQueue() { return memoryMod.mmQueue }, set mmQueue(v) { memoryMod.mmQueue = v },
+  get mmIndex() { return memoryMod.mmIndex },
   get mmRenderCard() { return memoryMod.mmRenderCard },
   get monthDisplayOf() { return historyMod.monthDisplayOf },
   get navMod() { return navMod },

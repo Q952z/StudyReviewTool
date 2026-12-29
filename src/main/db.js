@@ -5373,17 +5373,17 @@ const FSRS_RATING_MAP = {
 }
 
 /** 将 YYYY-MM-DD 或 YYYY-MM-DD HH:mm:ss 解析为本地 Date；非法时回退 fallback */
-function parseFsrsDate(raw, fallback = null) {
+export function parseFsrsDate(raw, fallback = null) {
   if (raw instanceof Date && !Number.isNaN(raw.getTime())) return raw
   const s = String(raw || '').trim()
   if (!s) return fallback
-  const m = s.match(/^(d{4})-(d{2})-(d{2})(?:[ T](d{2}):(d{2})(?::(d{2}))?)?/)
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/)
   if (m) {
     const dt = new Date(
       Number(m[1]),
       Number(m[2]) - 1,
       Number(m[3]),
-      m[4] != null ? Number(m[4]) : 12,
+      m[4] != null ? Number(m[4]) : 0,
       m[5] != null ? Number(m[5]) : 0,
       m[6] != null ? Number(m[6]) : 0
     )

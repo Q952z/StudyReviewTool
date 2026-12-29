@@ -23309,3 +23309,73 @@ body.is-review-focus .topbar {
 body.is-review-focus.is-review-topbar-open .topbar {
   transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+
+/* ============================================================================
+   v1.0 · 排版放宽（导图 440/520px、搜索摘要断词、编辑弹窗整理碎换行）
+   ============================================================================ */
+#mindmap-container .mm-text,
+#history-mindmap-pane .mm-text {
+  max-width: 440px;
+}
+
+#mindmap-container .mm-text.mm-has-code,
+#history-mindmap-pane .mm-text.mm-has-code {
+  max-width: 520px;
+}
+
+.search-item .s-snippet {
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+#edit-record-modal .edit-record-text-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+#edit-record-modal .edit-record-text-head > label {
+  margin: 0;
+}
+
+#edit-record-modal .edit-record-fix-breaks-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-light);
+  background: transparent;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+#edit-record-modal .edit-record-fix-breaks-btn:hover {
+  color: var(--text);
+  background: var(--surface-2);
+  border-color: rgba(15, 23, 42, 0.22);
+}
+
+#edit-record-modal .edit-record-fix-breaks-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.18);
+}
+
+body[data-theme='dark'] #edit-record-modal .edit-record-fix-breaks-btn {
+  color: var(--text-light);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+body[data-theme='dark'] #edit-record-modal .edit-record-fix-breaks-btn:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+body[data-theme='dark'] #edit-record-modal .edit-record-fix-breaks-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22);
+}

@@ -493,10 +493,10 @@ body {
    单行短记录自动收起（display 由 hidden 属性控制，无过渡动画 ——
    窗口尺寸要靠 syncHeight 同步，过渡动画会让量到的尺寸是动画中途值）。 */
 .qw-preview {
-  /* v76.85：定宽不伸缩 —— 与 .qw-card 一起把总宽锁成 18+604+7+340+18 = 987 */
-  flex: 0 0 340px;
-  width: 340px;
-  max-height: 420px;
+  /* v76.85 + v1.1.1：定宽不伸缩 —— 展开预览 18+604+7+420+18 = 1067，舒适展示 ~28 字/行 × 11 行 */
+  flex: 0 0 420px;
+  width: 420px;
+  max-height: 440px;
   /* 滚动交给内部的 .qw-preview-text（脚部必须常驻，不能被整框滚走） */
   overflow: hidden;
   margin: 18px 18px 18px 0;
@@ -555,8 +555,8 @@ body {
 }
 
 .qw-preview-text {
-  /* 5 行 = 1.65(line-height) × 5；超过就在本区域内滚动，外框不再长高 */
-  max-height: calc(1.65em * 5);
+  /* 11 行 = 1.65(line-height) × 11；超过就在本区域内滚动，外框不再长高 */
+  max-height: calc(1.65em * 11);
   overflow-y: auto;
   overflow-x: hidden;
   white-space: pre-wrap;

@@ -475,9 +475,9 @@ function setCheat(on) {
 //    主进程永远不加宽 → 卡片永久停在 257px（v76.84 及之前的"缩窄一半"）。
 //    现在卡片与预览都 `flex: 0 0` 定宽，宽度是纯算术，不再依赖渲染结果：
 //      收起预览 = 640（主进程 QUICK_BASE_WIDTH）
-//      展开预览 = 18(卡左margin) + 604(卡) + 7(gap) + 340(预览) + 18(预览右margin) = 987
+//      展开预览 = 18(卡左margin) + 604(卡) + 7(gap) + 420(预览) + 18(预览右margin) = 1067
 const QUICK_W_BASE = 640
-const QUICK_W_PREVIEW = 18 + 604 + 7 + 340 + 18
+const QUICK_W_PREVIEW = 18 + 604 + 7 + 420 + 18
 
 /**
  * @param {boolean} hasPreview 右侧预览当前是否可见
@@ -1117,30 +1117,104 @@ function hidePreview() {
   syncHeight()
 }
 
+const QW_HAS_CJK_RE = /[\u4e00-\u9fff]/
+const QW_FENCE_RE = /^\s*(?:```|~~~)/
+const QW_END_PUNCT_RE = /[。！？；：.!?;:…—–]$/
+const QW_INDENT_CMD_RE = /^(?:\t| {2,})/
+const QW_STRUCT_LINE_RE =
+  /^(?:#{1,6}\s|>|\||`[^`]+`\s*$|(?:[-*+•·]|\d+[.)、]|[（(]\d+[）)]|[a-zA-Z][.)]|[一二三四五六七八九十]+[、.])\s*)/
+
+function isQwProtectedLine(rawLine) {
+  if (QW_INDENT_CMD_RE.test(rawLine)) return true
+  const trimmed = rawLine.trim()
+  if (!trimmed) return true
+  return QW_STRUCT_LINE_RE.test(trimmed)
+}
+
+/** 与 src/shared/textCleanup.js 同源（quick.js 独立单包不引入共享 chunk，保证 3 HTML === 3 JS） */
+function mergeBrokenLines(input) {
+  const raw = String(input == null ? '' : input)
+  if (!raw || (raw.indexOf('\n') < 0 && raw.indexOf('\r') < 0)) {
+    return { text: raw, mergedCount: 0 }
+  }
+  const lines = raw.split(/\r?\n/)
+  const out = []
+  let inFence = false
+  let prevRaw = null
+  let prevWasFenced = false
+  let mergedCount = 0
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]
+    if (QW_FENCE_RE.test(line)) {
+      out.push(line)
+      inFence = !inFence
+      prevRaw = line
+      prevWasFenced = true
+      continue
+    }
+    if (inFence) {
+      out.push(line)
+      prevRaw = line
+      prevWasFenced = true
+      continue
+    }
+    if (
+      out.length > 0 &&
+      !prevWasFenced &&
+      prevRaw !== null &&
+      line.trim().length > 0 &&
+      out[out.length - 1].trim().length > 0
+    ) {
+      const prevCombined = out[out.length - 1]
+      const prevTrim = prevCombined.trim()
+      const nextTrim = line.trim()
+      if (
+        QW_HAS_CJK_RE.test(prevTrim) &&
+        QW_HAS_CJK_RE.test(nextTrim) &&
+        prevTrim.length >= 18 &&
+        !QW_END_PUNCT_RE.test(prevTrim) &&
+        !isQwProtectedLine(prevRaw) &&
+        !isQwProtectedLine(line)
+      ) {
+        const left = prevCombined.trimEnd()
+        const right = line.trimStart()
+        const sep = /[A-Za-z0-9]$/.test(left) && /^[A-Za-z0-9]/.test(right) ? ' ' : ''
+        out[out.length - 1] = left + sep + right
+        mergedCount++
+        prevRaw = out[out.length - 1]
+        prevWasFenced = false
+        continue
+      }
+    }
+    out.push(line)
+    prevRaw = line
+    prevWasFenced = false
+  }
+  if (mergedCount === 0) return { text: raw, mergedCount: 0 }
+  return { text: out.join('\n'), mergedCount }
+}
+
 function updatePreview(it, textEl) {
   if (!preview) return
   if (!it || !needsPreview(it, textEl)) { hidePreview(); return }
   const full = String(it.full || it.text || '')
   if (previewId !== it.id) {
     previewId = it.id
-    // v76.86 结构：预览窗**纯文字**。
-    //   .qw-preview-body  纵向 flex 容器
-    //     └─ .qw-preview-text  5 行高 + overflow-y:auto（滚轮读全文）
-    // ⛔ v76.85 的 .qw-preview-footer / [图片] 胶囊已整体移除：
-    //    图片改为左侧徽标 → 顶层 Quick Look 看图，右侧预览只剩"读长文本"这一个职责。
+    // v76.86 + v1.1.1 结构：预览窗纯文字，渲染层温和合并碎换行（不改动原记录）
     preview.replaceChildren()
     const body = document.createElement('div')
     body.className = 'qw-preview-body'
     const text = document.createElement('div')
     text.className = 'qw-preview-text'
     // markTokens 内部先转义再包 <code>/<mark>，用户输入已实体化 → 无注入面
-    text.innerHTML = markTokens(full)
+    const previewDisplay = mergeBrokenLines(full).text
+    text.innerHTML = markTokens(previewDisplay)
     body.appendChild(text)
     preview.appendChild(body)
   }
   if (preview.hidden) {
     preview.hidden = false
-    // 展开后窗口加宽（640 → 987），量高/量宽都交给 syncHeight
+    // 展开后窗口加宽（640 → 1067），量高/量宽都交给 syncHeight
     syncHeight()
   }
 }

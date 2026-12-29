@@ -3645,7 +3645,7 @@ handle('quick:resize', (payload) => {
   if (!h || !quickWin || quickWin.isDestroyed()) return { height: 0 }
   const next = Math.max(QUICK_MIN_HEIGHT, Math.min(QUICK_MAX_HEIGHT, h))
   const w = Math.round(Number(o.width) || QUICK_BASE_WIDTH)
-  const nextW = Math.max(QUICK_BASE_WIDTH, Math.min(QUICK_BASE_WIDTH + 420, w))
+  const nextW = Math.max(QUICK_BASE_WIDTH, Math.min(QUICK_BASE_WIDTH + 460, w))
   try {
     const b = quickWin.getBounds()
     // v76.85：**左缘锚定** —— 宽度在 640 ↔ 987 之间切换时，主搜索框的屏幕 X 坐标不动，

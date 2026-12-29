@@ -402,11 +402,11 @@ function getMaxWidthForNode(node, layoutType, siblingCount = 1, isMultiCol = fal
     if (node.depth === 0) return 260
     if (!isRecordContentNode(node) && !isMultiCol) return 240
     if (isMultiCol && /mm-image-row/i.test(String(node.html || ''))) return 304
-    if (isMultiCol) return 280
-    if (siblingCount <= 1) return 400
-    if (siblingCount === 2) return 340
-    if (siblingCount === 3) return 300
-    return 280
+    if (isMultiCol) return 320
+    if (siblingCount <= 1) return 440
+    if (siblingCount === 2) return 380
+    if (siblingCount === 3) return 340
+    return 320
   }
   if (node.depth === 0) return 280
   if (!isRecordContentNode(node) && node.depth === 1) return 260

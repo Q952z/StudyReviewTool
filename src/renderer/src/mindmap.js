@@ -15,6 +15,7 @@ import { zoomIdentity, select } from 'd3'
 // Lucide 线条图标（空状态占位与导图根节点用）
 import { icon } from './icons.js'
 import { t as tr, tCategory, tTag, isEnglish } from './i18n.js'
+import { mergeBrokenLines } from '../../shared/textCleanup.js'
 // 注：markmap-view 0.18+ 的节点样式由库自身自动注入，无需引入 CSS 文件
 
 /** Markdown → 导图数据 的转换器（创建一次反复用） */
@@ -3463,24 +3464,31 @@ function groupByBranch(records) {
       continue
     }
     const cleaned = cleanMindmapMarkdown(content)
-    const parts = cleaned.split(/\r?\n/).map((x) => String(x).trim()).filter(Boolean)
-    if (!parts.length) {
+    const rawLines = cleaned.split(/\r?\n/)
+    const firstNonEmptyIdx = rawLines.findIndex((x) => String(x).trim().length > 0)
+    if (firstNonEmptyIdx < 0) {
       attach(effCat, effTag, '', r.images, r, [], recFiles)
       continue
     }
-    if (parts.length === 1) {
-      attach(effCat, effTag, parts[0], r.images, r, [], recFiles)
+    const rawParts = rawLines.map((x) => String(x).trim()).filter(Boolean)
+    if (rawParts.length === 1) {
+      attach(effCat, effTag, rawParts[0], r.images, r, [], recFiles)
       continue
     }
-    const first = parts[0]
+    const first = rawParts[0]
     const bracketed = (first.startsWith('(') && first.endsWith(')')) || (first.startsWith('（') && first.endsWith('）'))
     if (bracketed) {
-      // 场景①：去壳 + 后续行全量聚合进单一子节点
+      // 场景①：去壳 + 后续行保守合并碎换行后全量聚合进单一子节点（仅作用于显示副本，0 改原记录）
       const main = first.slice(1, -1).trim() || first
-      const rest = parts.slice(1).join('\n')
+      const restRaw = rawLines.slice(firstNonEmptyIdx + 1).join('\n')
+      const restMerged = mergeBrokenLines(restRaw).text
+      const restParts = restMerged.split(/\r?\n/).map((x) => String(x).trim()).filter(Boolean)
+      const rest = restParts.join('\n')
       attach(effCat, effTag, main, r.images, r, rest ? [rest] : [], recFiles)
     } else {
-      // 场景②：单节点收敛（\\n 由 appendBranches 转 <br>）
+      // 场景②：仅对显示副本保守合并碎换行后单节点收敛（\n 由 appendBranches 转 <br>，0 改原记录）
+      const mergedDisplay = mergeBrokenLines(cleaned).text
+      const parts = mergedDisplay.split(/\r?\n/).map((x) => String(x).trim()).filter(Boolean)
       attach(effCat, effTag, parts.join('\n'), r.images, r, [], recFiles)
     }
   }
@@ -3683,11 +3691,15 @@ function emitRecordItems(lines, items, opts = {}) {
   }
   const hasCodeSegment = (text) =>
     /```[^\n]*\r?\n[\s\S]*?\r?\n```|``+`?[^`]+``+`?|`[^`\n]+`/.test(String(text || ''))
-  const decorateFoldCode = (spanHtml, rawText) =>
-    spanHtml.includes('<span class="mm-fold-body">') &&
-    (spanHtml.includes('<code') || hasCodeSegment(rawText))
-      ? spanHtml.replace('<span class="mm-fold-body">', '<span class="mm-fold-body mm-has-code">')
-      : spanHtml
+  const decorateFoldCode = (spanHtml, rawText) => {
+    const hasCode = spanHtml.includes('<code') || hasCodeSegment(rawText)
+    if (!hasCode) return spanHtml
+    let out = spanHtml.replace(/^<span class="mm-text\b/, '<span class="mm-text mm-has-code')
+    if (out.includes('<span class="mm-fold-body">')) {
+      out = out.replace('<span class="mm-fold-body">', '<span class="mm-fold-body mm-has-code">')
+    }
+    return out
+  }
   const inlineImages = opts.inlineImages === true
   for (const it of items) {
     // v76.43：data-rec 记录"这条叶子来自哪条记录"，供承托线右键定位（见 syncNodeHitLanes）

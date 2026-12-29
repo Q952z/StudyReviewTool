@@ -487,7 +487,10 @@
           <div id="edit-record-thumbs" class="edit-thumbs" tabindex="0"></div>
           <input id="edit-record-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple class="hidden"  spellcheck="false" autocorrect="off" autocapitalize="off" />
 
-          <label data-i18n="today.editModalTextLabel">复盘文本</label>
+          <div class="edit-record-text-head">
+            <label for="edit-record-content" data-i18n="today.editModalTextLabel">复盘文本</label>
+            <button id="edit-record-fix-breaks" type="button" class="edit-record-fix-breaks-btn" data-i18n="today.editFixBreaksBtn" title="合并粘贴带来的半句硬回车，跳过代码块与列表，确认后再保存">整理碎换行</button>
+          </div>
           <textarea id="edit-record-content" rows="8" spellcheck="false" autocorrect="off" autocapitalize="off"></textarea>
         </div>
         <div class="modal-footer">

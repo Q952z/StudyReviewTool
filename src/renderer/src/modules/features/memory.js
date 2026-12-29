@@ -23,6 +23,23 @@ export function createMemoryModule(ctx) {
 
 let mmQueue = []
 
+let mmIndex = 0
+
+function mmClampIndex() {
+  if (mmQueue.length === 0) {
+    mmIndex = 0
+    return 0
+  }
+  if (!Number.isInteger(mmIndex) || mmIndex < 0) mmIndex = 0
+  else if (mmIndex >= mmQueue.length) mmIndex = mmQueue.length - 1
+  return mmIndex
+}
+
+function mmCurrentCard() {
+  if (mmQueue.length === 0) return null
+  return mmQueue[mmClampIndex()] || null
+}
+
 let mmBusy = false
 
 let mmInited = false
@@ -322,6 +339,7 @@ async function mmRefresh(opts = {}) {
     mmBrowseMode = false
     mmBrowsePool = []
     mmQueue = mmTagPool.slice()
+    mmIndex = 0
   }
   mmStartCount = mmQueue.length
   mmRatedCount = 0
@@ -1033,6 +1051,7 @@ async function mmLoadBrowsePool(expectedSeq = mmRefreshSeq, expectedTag = mmTag)
   mmBrowsePool = (Array.isArray(all) ? all : []).filter((c) => c && c.id != null)
   mmBrowseMode = mmBrowsePool.length > 0
   mmQueue = mmBrowsePool.slice()
+  mmIndex = 0
   // v76.96.2：池子一落地就把「选中框 + 进度条」同步掉 —— 绝不让它们滞后一拍
   //   （历史症状：点 (0) 分类后高亮框留在上一个分类、进度条停在 0%）
   mmRenderTagbar()
@@ -1045,12 +1064,12 @@ function mmSyncFooter() {
   // v76.96.2：状态类从 .mm-browse 改名 .is-browse-mode —— 旧名字撞上了
   //   「提前复习」胶囊的 .mm-browse{border-radius:999px}，会把整张卡拉成椭圆
   if (card) card.classList.toggle('is-browse-mode', mmBrowseMode)
-  // v1.0 P1-2：纯浏览模式仅 1 张卡时禁用上一张/下一张空转按钮（保留 DOM 结构）
-  const single = mmQueue.length < 2
+  // v1.0 P1-2 + 线性游标首尾禁用态：队首禁用上一张、队尾禁用下一张（保留 DOM 结构）
+  const idx = mmClampIndex()
   const prevBtn = mmEl('mm-btn-prev')
   const nextBtn = mmEl('mm-btn-next')
-  if (prevBtn) prevBtn.disabled = single
-  if (nextBtn) nextBtn.disabled = single
+  if (prevBtn) prevBtn.disabled = mmQueue.length < 2 || idx <= 0
+  if (nextBtn) nextBtn.disabled = mmQueue.length < 2 || idx >= mmQueue.length - 1
 }
 
 function mmRenderCard(opts = {}) {
@@ -1073,7 +1092,12 @@ function mmRenderCard(opts = {}) {
 
   if (emptyBox) emptyBox.classList.add('hidden')
 
-  const c = mmQueue[0]
+  const c = mmCurrentCard()
+  if (!c) {
+    card.classList.add('hidden')
+    mmSyncFooter()
+    return
+  }
   card.classList.remove('hidden', 'mm-out')
   mmSyncFooter()
   // v76.96.0：单面直出，评分栏常驻可点 —— 不再有「正面/背面」与 inert
@@ -1108,8 +1132,10 @@ function mmRenderCard(opts = {}) {
 
 function mmCycle(delta) {
   if (mmQueue.length < 2 || mmBusy || mmSuspendBusy) return
-  if (delta > 0) mmQueue.push(mmQueue.shift())
-  else mmQueue.unshift(mmQueue.pop())
+  const cur = mmClampIndex()
+  const next = cur + (delta > 0 ? 1 : -1)
+  if (next < 0 || next >= mmQueue.length) return
+  mmIndex = next
   mmRenderCard()
 }
 
@@ -1124,17 +1150,36 @@ async function mmRate(rating) {
   // v76.96.1：纯浏览模式只翻不评 —— 数字键 1/2/3 在这里被挡掉，绝不写日志/改到期日
   if (mmBrowseMode) return
   if (mmBusy || mmSuspendBusy || mmQueue.length === 0) return
-  const current = mmQueue[0]
+  const idx = mmClampIndex()
+  const current = mmQueue[idx]
+  if (!current) return
+  const seq = mmRefreshSeq
   mmBusy = true
   mmSetRatingDisabled(true)
   const cardEl = mmEl('mm-card')
   try {
     // 第三参 = 自由复习：后端只累计复习次数，绝不改写 due_date / interval（不架空周期）
     const res = await ctx.invoke('submitReview', current.id, Number(rating), mmFreeMode)
+    if (seq !== mmRefreshSeq) {
+      cardEl.classList.remove('mm-out')
+      return
+    }
     cardEl.classList.add('mm-out')
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     await new Promise((r) => setTimeout(r, reduce ? 0 : 140))
-    mmQueue.shift()
+    if (seq !== mmRefreshSeq) {
+      cardEl.classList.remove('mm-out')
+      return
+    }
+    const removeIdx = mmQueue[idx] && mmQueue[idx].id === current.id
+      ? idx
+      : mmQueue.findIndex((item) => item && item.id === current.id)
+    if (removeIdx >= 0) {
+      mmQueue.splice(removeIdx, 1)
+      mmIndex = Math.min(removeIdx, Math.max(0, mmQueue.length - 1))
+    } else {
+      mmClampIndex()
+    }
     mmRatedCount++
     if (Number(rating) === 3) mmRatedGood++
     // v76.96.1 + v1.0：自由复习评完最后一张先退出自由态回正常流，再决定切浏览或刷今日队列
@@ -1147,7 +1192,13 @@ async function mmRate(rating) {
       return
     }
     const toastText = mmFreeMode ? mmFreeRatingToast(Number(rating)) : mmRatingToast(Number(rating), res)
-    if (mmQueue.length === 0) await mmLoadBrowsePool()
+    if (mmQueue.length === 0) {
+      await mmLoadBrowsePool()
+      if (seq !== mmRefreshSeq) {
+        cardEl.classList.remove('mm-out')
+        return
+      }
+    }
     // v1.0（P1-3）：先立刻切到下一张卡片保持连刷零卡顿，统计数与标签栏改为非阻塞后台刷新
     mmRenderCard()
     showToast(toastText, 700)
@@ -1209,7 +1260,8 @@ function mmAskSuspend() {
   if (mmBusy || mmSuspendBusy || mmConfirmingSuspend || mmQueue.length === 0) return
   const box = mmEl('mm-aside')
   if (!box) return
-  const c = mmQueue[0]
+  const c = mmCurrentCard()
+  if (!c) return
   mmConfirmingSuspend = true
   const text = document.createElement('span')
   text.className = 'mm-suspend-confirm-text'
@@ -1229,7 +1281,9 @@ function mmAskSuspend() {
 
 async function mmDoSuspend() {
   if (mmBusy || mmSuspendBusy || mmQueue.length === 0) return
-  const current = mmQueue[0]
+  const idx = mmClampIndex()
+  const current = mmQueue[idx]
+  if (!current) return
   const seq = mmRefreshSeq
   mmSuspendBusy = true
   const cardEl = mmEl('mm-card')
@@ -1243,7 +1297,15 @@ async function mmDoSuspend() {
       cardEl.classList.remove('mm-out')
       return
     }
-    if (mmQueue[0] && mmQueue[0].id === current.id) mmQueue.shift()
+    const removeIdx = mmQueue[idx] && mmQueue[idx].id === current.id
+      ? idx
+      : mmQueue.findIndex((item) => item && item.id === current.id)
+    if (removeIdx >= 0) {
+      mmQueue.splice(removeIdx, 1)
+      mmIndex = Math.min(removeIdx, Math.max(0, mmQueue.length - 1))
+    } else {
+      mmClampIndex()
+    }
     // ⚠️ 分母也要 -1：挂起的卡不是"复习完成"，但它确实离开了今天的队列。
     //    不减的话进度条永远到不了 100%（用户会以为还有卡没刷）。
     mmStartCount = Math.max(0, mmStartCount - 1)
@@ -1413,6 +1475,7 @@ async function mmStartFreeReview() {
     mmFreeMode = true
     mmBrowseMode = false
     mmQueue = list
+    mmIndex = 0
     mmStartCount = list.length // 进度条以本批为基准
     mmEl('mm-progress-fill').style.width = '0%'
     mmRenderCard()
@@ -1429,6 +1492,7 @@ async function mmExitFree() {
   if (mmBusy) return
   mmFreeMode = false
   mmQueue = []
+  mmIndex = 0
   mmStartCount = 0
   console.log('[记忆复习] 退出自由复习')
   await mmRefresh() // 重新拉一次：期间可能正好有新卡到期
@@ -1436,13 +1500,18 @@ async function mmExitFree() {
 
 function mmOnKeydown(e) {
   if (!mmVisible()) return
-  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
   if (e.isComposing || e.keyCode === 229) return
-  const t = e.target
-  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+  const isEditableTag = (el) => Boolean(
+    el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
+  )
+  const isVisibleEditable = (el) => Boolean(
+    isEditableTag(el) && typeof el.getClientRects === 'function' && el.getClientRects().length > 0
+  )
+  if (isEditableTag(e.target) || isVisibleEditable(document.activeElement)) return
   const lb = document.getElementById('lightbox')
   if (lb && !lb.classList.contains('hidden')) return
-  if (document.querySelector('.modal-mask:not(.hidden), .day-drill-mask, .ac-mask, .update-release-mask:not(.hidden), .cal-panel:not(.hidden), .dd-menu:not(.hidden), #cat-popover:not(.hidden), .ai-menu-panel.is-open')) return
+  if (document.querySelector('.modal-mask:not(.hidden), .day-drill-mask, .ac-mask, .update-release-mask:not(.hidden), #lock-screen:not(.hidden), #search-results:not(.hidden), .cal-panel:not(.hidden), .dd-menu:not(.hidden), #cat-popover:not(.hidden), .ai-menu-panel.is-open')) return
   if (isMmTagDropdownOpen()) {
     if (e.key === 'Escape') {
       e.preventDefault()
@@ -1547,7 +1616,8 @@ if (document.readyState === 'loading') {
     mmSyncFreeUI,
     mmSyncSuspendEntry,
     get mmQueue() { return mmQueue },
-    set mmQueue(v) { mmQueue = v },
+    set mmQueue(v) { mmQueue = Array.isArray(v) ? v : []; mmIndex = 0 },
+    get mmIndex() { return mmClampIndex() },
     mmRenderCard,
     mmRenderSuspendedList,
     get mmInited() { return mmInited },

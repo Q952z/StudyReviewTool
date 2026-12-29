@@ -1026,6 +1026,11 @@ window.__offlineReadQueue = offlineReadQueue
   //   也避免为了走到目标卡去调评分接口（那会真的改动用户的复习排期）。
   window.__mmReviewDebug = {
     queue: () => ctx.mmQueue.map((c) => ({ id: c.id, recordDate: c.recordDate, question: String(c.question || '') })),
+    index: () => Number(ctx.mmIndex) || 0,
+    currentId: () => {
+      const cur = ctx.mmQueue[Number(ctx.mmIndex) || 0]
+      return cur ? cur.id : null
+    },
     showIndex: (i) => {
       if (!Number.isInteger(i) || i < 0 || i >= ctx.mmQueue.length) return -1
       ctx.mmQueue = ctx.mmQueue.slice(i).concat(ctx.mmQueue.slice(0, i))
@@ -1256,6 +1261,13 @@ window.__offlineReadQueue = offlineReadQueue
 
   // ---------------- v1.0 全站缩略图悬浮按 Space 秒开/秒关大图（对齐 macOS Quick Look） ----------------
   const isBlockingOverlayOpen = () => {
+    if (
+      document.querySelector(
+        '.modal-mask:not(.hidden), #lock-screen:not(.hidden), #search-results:not(.hidden), .update-release-mask:not(.hidden), .day-drill-mask, .ac-mask'
+      )
+    ) {
+      return true
+    }
     if (document.querySelector('#mm-tagbar.is-open')) return true
     if (document.querySelector('.ai-menu-panel.is-open')) return true
     const catPop = document.getElementById('cat-popover')
