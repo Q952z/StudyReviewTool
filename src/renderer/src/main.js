@@ -354,6 +354,8 @@ const moduleCtx = {
   get categoryBaseOrder() { return categoriesMod.categoryBaseOrder }, set categoryBaseOrder(v) { categoriesMod.categoryBaseOrder = v },
   get categoryCandidates() { return categoriesMod.categoryCandidates }, set categoryCandidates(v) { categoriesMod.categoryCandidates = v },
   get clearCategoryFromInput() { return categoriesMod.clearCategoryFromInput },
+  get clampSplitWidth() { return todayMod.clampSplitWidth },
+  get clampRowSplit() { return todayMod.clampRowSplit },
   get clearDashboardDrillState() { return historyMod.clearDashboardDrillState },
   get clearManualMeta() { return categoriesMod.clearManualMeta },
   get closeAIModelDropdown() { return settingsMod.closeAIModelDropdown },

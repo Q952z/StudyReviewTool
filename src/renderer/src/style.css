@@ -23379,3 +23379,122 @@ body[data-theme='dark'] #edit-record-modal .edit-record-fix-breaks-btn:focus-vis
   outline: none;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22);
 }
+
+/* ============================================================================
+   v1.0 · 左侧输入卡留白根治 + 历史导图 Flex 零遮挡 + 历史工具栏窄窗换行
+   ============================================================================ */
+@media (min-width: 769px) {
+  /* 1. P0：今日左侧 has-row-split 任意状态（空/单行/多行长文/有附件）由打字区弹性填满，按钮栏稳贴底边 0 死白 */
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card,
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card:focus-within,
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card.is-editing,
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card.has-cat-popover,
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card.has-ai-menu,
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card.has-text,
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card.has-text.is-multiline-input,
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card.has-attachments {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card .unified-composer,
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card.has-text .unified-composer,
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card.has-attachments .unified-composer {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card.has-attachments .composer-attachments {
+    flex: 0 1 auto;
+    max-height: 36%;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card #input-text,
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card.has-text #input-text,
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card.has-text.is-multiline-input #input-text,
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card.has-attachments #input-text {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 56px;
+    max-height: none;
+    padding: 9px 12px;
+    font-size: 13.5px;
+    line-height: 22px;
+    overflow-y: auto;
+    transition: none;
+  }
+
+  #view-main:not(.is-past-day) .left-col.has-row-split > .input-card .input-actions {
+    flex: 0 0 auto;
+  }
+
+  /* 3. P1：过去日期「补记这一天」贴附件去掉硬编码 min-height: 288px，消除按钮下方死白 */
+  #view-main.is-past-day .left-col > .input-card.has-attachments,
+  #view-main.is-past-day .left-col.has-row-split > .input-card.has-attachments {
+    flex: 0 0 auto !important;
+    min-height: 0;
+    max-height: 62%;
+    overflow: hidden;
+  }
+
+  #view-main.is-past-day .left-col > .input-card.has-attachments .unified-composer,
+  #view-main.is-past-day .left-col.has-row-split > .input-card.has-attachments .unified-composer {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  #view-main.is-past-day .left-col > .input-card.has-attachments .composer-attachments,
+  #view-main.is-past-day .left-col.has-row-split > .input-card.has-attachments .composer-attachments {
+    max-height: 120px;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+/* 4. P1：历史回顾思维导图改为 Flex 列布局，彻底告别 top:54px 遮挡折行标题栏 */
+#history-mindmap-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#history-mindmap-pane.hidden {
+  display: none;
+}
+
+#history-mindmap-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+#history-mindmap-card > h2.mindmap-header {
+  flex: 0 0 auto;
+}
+
+#history-mindmap-card #history-mindmap-container,
+#history-mindmap-card:not(.fullscreen) #history-mindmap-container {
+  position: relative;
+  top: auto !important;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* 6. P2：历史回顾顶部工具栏在窄窗/英文/高缩放下允许自然换行，排序胶囊不被裁切 */
+.history-toolbar-row {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}

@@ -1358,7 +1358,8 @@ function renderPeriodSummaryCards(container, summaries, empty) {
       body.appendChild(ta)
       const autoResize = () => {
         ta.style.height = 'auto'
-        ta.style.height = `${Math.max(140, ta.scrollHeight + 4)}px`
+        ta.style.height = `${Math.min(420, Math.max(140, ta.scrollHeight + 4))}px`
+        ta.style.overflowY = 'auto'
       }
       autoResize()
       ta.addEventListener('input', autoResize)

@@ -698,6 +698,12 @@ function switchTab(which) {
   if (dateNav) dateNav.classList.toggle('date-nav-hidden', which !== 'main')
   const switchSeq = ++tabSwitchSeq
   if (which === 'main') {
+    const syncMainSplits = () => {
+      if (typeof ctx.clampSplitWidth === 'function') ctx.clampSplitWidth(false)
+      if (typeof ctx.clampRowSplit === 'function') ctx.clampRowSplit()
+    }
+    syncMainSplits()
+    setTimeout(syncMainSplits, 60)
     setTimeout(() => ctx.refitMindmap($('#mindmap-container')), 80)
     setTimeout(() => ctx.refitMindmap($('#mindmap-container')), 160)
   } else if (which === 'history') {

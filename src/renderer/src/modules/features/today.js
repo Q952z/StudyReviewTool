@@ -3118,11 +3118,16 @@ function syncInputAutoHeight() {
   ta.dataset.maxComfortHeight = String(maxH)
   const isTodaySplitFill =
     Boolean(leftCol && leftCol.classList.contains('has-row-split')) &&
-    !(viewMain && viewMain.classList.contains('is-past-day')) &&
-    !hasText &&
-    !hasAtt
-  if (!hasText || isTodaySplitFill) {
+    !(viewMain && viewMain.classList.contains('is-past-day'))
+  if (isTodaySplitFill) {
     if (ta.style.height) ta.style.height = ''
+    if (ta.style.overflowY) ta.style.overflowY = ''
+    if (card) card.classList.toggle('is-multiline-input', hasText && rawVal.includes('\n'))
+    return
+  }
+  if (!hasText) {
+    if (ta.style.height) ta.style.height = ''
+    if (ta.style.overflowY) ta.style.overflowY = ''
     if (card) card.classList.remove('is-multiline-input')
     return
   }
@@ -6000,6 +6005,7 @@ let isDraggingDivider = false
 let cancelActiveDividerDrag = null
 
 let clampSplitWidthRef = null
+let clampRowSplitRef = null
 
 function initDividerDrag() {
   const divider = $('#col-divider')
@@ -6194,7 +6200,9 @@ function initRowDividerDrag() {
   leftCol.classList.add('has-row-divider')
 
   const MIN_INPUT_H = 168
-  const MIN_RECORDS_H = 160
+  const MIN_RECORDS_H = 180
+  const MIN_ROW_RATIO = 0.22
+  const MAX_ROW_RATIO = 0.62
   const ROW_RATIO_KEY = 'layout_input_ratio'
 
   const getAvailHeight = () => {
@@ -6204,23 +6212,34 @@ function initRowDividerDrag() {
   }
 
   const applyRowRatio = (rawRatio) => {
+    const viewMain = document.getElementById('view-main')
+    if (viewMain && viewMain.classList.contains('hidden')) return
     const avail = getAvailHeight()
-    if (avail < MIN_INPUT_H + MIN_RECORDS_H) return
-    const clampedRatio = Math.min(0.72, Math.max(0.22, rawRatio))
-    const maxH = Math.max(MIN_INPUT_H, avail - MIN_RECORDS_H)
+    if (avail <= 0) return
+    if (avail < MIN_INPUT_H + MIN_RECORDS_H) {
+      leftCol.classList.remove('has-row-split')
+      inputCard.style.flex = ''
+      syncInputAutoHeight()
+      return
+    }
+    const clampedRatio = Math.min(MAX_ROW_RATIO, Math.max(MIN_ROW_RATIO, rawRatio))
+    const maxH = Math.max(MIN_INPUT_H, Math.min(Math.round(avail * MAX_ROW_RATIO), avail - MIN_RECORDS_H))
     const targetH = Math.round(Math.min(maxH, Math.max(MIN_INPUT_H, avail * clampedRatio)))
     leftCol.classList.add('has-row-split')
     inputCard.style.flex = `0 0 ${targetH}px`
+    syncInputAutoHeight()
   }
 
   const clampRowSplitOnResize = () => {
     try {
       if (window.innerWidth <= 768) return
       const savedRatio = Number(localStorage.getItem(ROW_RATIO_KEY) || 0)
-      if (!savedRatio) return
+      if (!savedRatio || !Number.isFinite(savedRatio)) return
       applyRowRatio(savedRatio)
     } catch {}
   }
+
+  clampRowSplitRef = clampRowSplitOnResize
 
   rowDiv.addEventListener('mousedown', (e) => {
     if (e.button !== 0 && e.button !== undefined) return
@@ -6269,12 +6288,13 @@ function initRowDividerDrag() {
       }
       const curAvail = getAvailHeight()
       if (curAvail < MIN_INPUT_H + MIN_RECORDS_H) return
-      const maxH = Math.max(MIN_INPUT_H, curAvail - MIN_RECORDS_H)
+      const maxH = Math.max(MIN_INPUT_H, Math.min(Math.round(curAvail * MAX_ROW_RATIO), curAvail - MIN_RECORDS_H))
       const nextH = Math.round(Math.min(maxH, Math.max(MIN_INPUT_H, startH + ev.clientY - startY)))
       moved = true
       lastValidH = nextH
       leftCol.classList.add('has-row-split')
       inputCard.style.flex = `0 0 ${nextH}px`
+      syncInputAutoHeight()
     }
 
     const commitDrag = () => {
@@ -6284,7 +6304,7 @@ function initRowDividerDrag() {
       if (!moved) return
       try {
         const curAvail = Math.max(1, getAvailHeight())
-        const ratio = Math.min(0.72, Math.max(0.22, lastValidH / curAvail))
+        const ratio = Math.min(MAX_ROW_RATIO, Math.max(MIN_ROW_RATIO, lastValidH / curAvail))
         localStorage.setItem(ROW_RATIO_KEY, ratio.toFixed(4))
       } catch {}
     }
@@ -6317,6 +6337,7 @@ function initRowDividerDrag() {
   rowDiv.addEventListener('dblclick', () => {
     leftCol.classList.remove('has-row-split')
     inputCard.style.flex = ''
+    syncInputAutoHeight()
     try {
       localStorage.removeItem(ROW_RATIO_KEY)
     } catch {}
@@ -6567,6 +6588,7 @@ async function onDeletePoint(pointId, content) {
     cascadeInvalidateViews,
     cascadeSyncAfterRecordChange,
     clampSplitWidth: (shouldRefit = false) => { if (typeof clampSplitWidthRef === 'function') clampSplitWidthRef(shouldRefit) },
+    clampRowSplit: () => { if (typeof clampRowSplitRef === 'function') clampRowSplitRef() },
     get draftDirty() { return draftDirty },
     set draftDirty(v) { draftDirty = v },
     draftKey,

@@ -1,6 +1,6 @@
 {
   "version": "1.1.1",
-  "date": "2026-12-29",
+  "date": "2026-12-31",
   "zh": {
     "items": [
       {
@@ -26,6 +26,10 @@
       {
         "tag": "fix",
         "title": "修复快速切换复习胶囊时的状态串台，补齐空格预览与输入法按键防误触"
+      },
+      {
+        "tag": "fix",
+        "title": "修复左侧输入框粘贴长文或拖动分割线后底部留白，以及窄窗下历史导图遮挡与工具栏溢出的问题"
       }
     ]
   },
@@ -54,6 +58,10 @@
       {
         "tag": "fix",
         "title": "Prevented stale state on rapid tag switches and tightened Space preview and IME guards"
+      },
+      {
+        "tag": "fix",
+        "title": "Fixed composer bottom whitespace after pasting or resizing, plus narrow-window history overlaps"
       }
     ]
   }
