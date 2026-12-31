@@ -69,11 +69,8 @@ function refreshPhase1LocaleViews() {
     if (mtbDate) mtbDate.textContent = formatMonthDayWeekday(todayMod.formatDate(new Date()))
     const tEl = $('#input-card-title')
     if (tEl) tEl.textContent = isToday ? t('today.composerTitle') : t('today.composerTitlePast')
-    if (isToday) todayMod.applyInputGuide()
-    else {
-      const inp = $('#input-text')
-      if (inp) inp.placeholder = t('today.guideFallbackPast')
-    }
+    const inp = $('#input-text')
+    if (inp) inp.placeholder = ''
   }
   todayMod.syncRecordsTitleLocale()
   if (Array.isArray(dayRecords) && $('#records-list')) todayMod.renderRecords({ keepScroll: true })
@@ -356,6 +353,7 @@ const moduleCtx = {
   get clearCategoryFromInput() { return categoriesMod.clearCategoryFromInput },
   get clampSplitWidth() { return todayMod.clampSplitWidth },
   get clampRowSplit() { return todayMod.clampRowSplit },
+  get syncInputAutoHeight() { return todayMod.syncInputAutoHeight },
   get clearDashboardDrillState() { return historyMod.clearDashboardDrillState },
   get clearManualMeta() { return categoriesMod.clearManualMeta },
   get closeAIModelDropdown() { return settingsMod.closeAIModelDropdown },

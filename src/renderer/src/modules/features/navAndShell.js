@@ -701,6 +701,7 @@ function switchTab(which) {
     const syncMainSplits = () => {
       if (typeof ctx.clampSplitWidth === 'function') ctx.clampSplitWidth(false)
       if (typeof ctx.clampRowSplit === 'function') ctx.clampRowSplit()
+      if (typeof ctx.syncInputAutoHeight === 'function') ctx.syncInputAutoHeight()
     }
     syncMainSplits()
     setTimeout(syncMainSplits, 60)

@@ -23498,3 +23498,64 @@ body[data-theme='dark'] #edit-record-modal .edit-record-fix-breaks-btn:focus-vis
   flex-wrap: wrap;
   row-gap: 6px;
 }
+
+/* ============================================================================
+   v1.0 · 主输入框永远按内容动态伸缩（解除默认态与补记态 140px 静态死锁）
+   ============================================================================ */
+@media (min-width: 769px) {
+  #view-main:not(.is-past-day) .left-col:not(.has-row-split) > .input-card:focus-within,
+  #view-main:not(.is-past-day) .left-col:not(.has-row-split) > .input-card.is-editing,
+  #view-main:not(.is-past-day) .left-col:not(.has-row-split) > .input-card.has-cat-popover,
+  #view-main:not(.is-past-day) .left-col:not(.has-row-split) > .input-card.has-ai-menu,
+  #view-main:not(.is-past-day) .left-col:not(.has-row-split) > .input-card.has-attachments {
+    flex: 0 0 auto;
+    min-height: 0;
+    max-height: 62%;
+    overflow: hidden;
+  }
+
+  #view-main:not(.is-past-day) .left-col:not(.has-row-split) > .input-card:focus-within #input-text,
+  #view-main:not(.is-past-day) .left-col:not(.has-row-split) > .input-card.is-editing #input-text,
+  #view-main:not(.is-past-day) .left-col:not(.has-row-split) > .input-card.has-cat-popover #input-text,
+  #view-main:not(.is-past-day) .left-col:not(.has-row-split) > .input-card.has-ai-menu #input-text,
+  #view-main:not(.is-past-day) .left-col:not(.has-row-split) > .input-card.has-attachments #input-text {
+    flex: 0 0 auto;
+    height: 40px;
+    min-height: 40px;
+    max-height: none;
+    overflow-y: auto;
+    transition: none;
+  }
+
+  #view-main.is-past-day .left-col > .input-card:focus-within,
+  #view-main.is-past-day .left-col > .input-card.is-editing,
+  #view-main.is-past-day .left-col > .input-card.has-cat-popover,
+  #view-main.is-past-day .left-col > .input-card.has-ai-menu,
+  #view-main.is-past-day .left-col.has-row-split > .input-card:focus-within,
+  #view-main.is-past-day .left-col.has-row-split > .input-card.is-editing,
+  #view-main.is-past-day .left-col.has-row-split > .input-card.has-cat-popover,
+  #view-main.is-past-day .left-col.has-row-split > .input-card.has-ai-menu {
+    flex: 0 0 auto !important;
+    min-height: 0;
+    max-height: 62%;
+    overflow: hidden;
+  }
+
+  #view-main.is-past-day .left-col > .input-card:focus-within #input-text,
+  #view-main.is-past-day .left-col > .input-card.is-editing #input-text,
+  #view-main.is-past-day .left-col > .input-card.has-cat-popover #input-text,
+  #view-main.is-past-day .left-col > .input-card.has-ai-menu #input-text,
+  #view-main.is-past-day .left-col > .input-card.has-attachments #input-text,
+  #view-main.is-past-day .left-col.has-row-split > .input-card:focus-within #input-text,
+  #view-main.is-past-day .left-col.has-row-split > .input-card.is-editing #input-text,
+  #view-main.is-past-day .left-col.has-row-split > .input-card.has-cat-popover #input-text,
+  #view-main.is-past-day .left-col.has-row-split > .input-card.has-ai-menu #input-text,
+  #view-main.is-past-day .left-col.has-row-split > .input-card.has-attachments #input-text {
+    flex: 0 0 auto;
+    height: 40px;
+    min-height: 40px;
+    max-height: none;
+    overflow-y: auto;
+    transition: none;
+  }
+}

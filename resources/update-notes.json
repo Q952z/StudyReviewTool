@@ -29,7 +29,7 @@
       },
       {
         "tag": "fix",
-        "title": "修复左侧输入框粘贴长文或拖动分割线后底部留白，以及窄窗下历史导图遮挡与工具栏溢出的问题"
+        "title": "左侧输入框改为随内容自动伸缩并去除占位提示，修复分割线留白与窄窗下历史导图遮挡及工具栏溢出"
       }
     ]
   },
@@ -61,7 +61,7 @@
       },
       {
         "tag": "fix",
-        "title": "Fixed composer bottom whitespace after pasting or resizing, plus narrow-window history overlaps"
+        "title": "Made composer auto-resize by content without placeholder text, fixing resize gaps and narrow history overlaps"
       }
     ]
   }

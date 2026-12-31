@@ -2450,6 +2450,7 @@ async function onGenerate() {
     ctx.clearManualMeta()
     $('#input-text').value = ''
     draftDirty = false
+    if (typeof resetRowSplitRef === 'function') resetRowSplitRef()
     updateCharCounter()
     syncInputEditingClass()
   }
@@ -2633,6 +2634,9 @@ async function onSaveOnly(opts = {}) {
       ctx.clearManualMeta()
       clearPendingImages()
       clearPendingFiles()
+      if (typeof resetRowSplitRef === 'function') resetRowSplitRef()
+      updateCharCounter()
+      syncInputEditingClass()
     }
     const autoCat = !manualCategory && saved && saved.manualCategory ? saved.manualCategory : ''
     const autoTag = autoCat && saved.manualTag ? saved.manualTag : ''
@@ -2923,6 +2927,9 @@ async function onClaudeSave() {
         ctx.clearManualMeta()
         clearPendingImages()
         clearPendingFiles()
+        if (typeof resetRowSplitRef === 'function') resetRowSplitRef()
+        updateCharCounter()
+        syncInputEditingClass()
       }
     }
     hide('#claude-modal')
@@ -3097,7 +3104,7 @@ async function loadDay(opts = {}) {
   } else {
     const tEl = document.getElementById('input-card-title')
     if (tEl) tEl.textContent = t('today.composerTitlePast')
-    $('#input-text').placeholder = t('today.guideFallbackPast')
+    if (inputEl) inputEl.placeholder = ''
   }
   updateWindowTitle({ noRoll: Boolean(opts && opts.silentStreak) }).catch(() => {}) // 打卡状态可能已变，单次非阻塞同步连击
   inputEl.dataset.boundDate = ctx.currentDate // 输入框现归属于本日期
@@ -3111,11 +3118,10 @@ function syncInputAutoHeight() {
   const card = document.querySelector('#view-main .input-card')
   const leftCol = document.querySelector('#view-main .left-col')
   const viewMain = document.getElementById('view-main')
+  const rowDiv = document.getElementById('row-divider')
   const hasAtt = pendingImages.length > 0 || pendingFiles.length > 0
   const rawVal = String(ta.value || '')
   const hasText = rawVal.length > 0
-  const maxH = hasAtt ? 132 : 140
-  ta.dataset.maxComfortHeight = String(maxH)
   const isTodaySplitFill =
     Boolean(leftCol && leftCol.classList.contains('has-row-split')) &&
     !(viewMain && viewMain.classList.contains('is-past-day'))
@@ -3125,6 +3131,19 @@ function syncInputAutoHeight() {
     if (card) card.classList.toggle('is-multiline-input', hasText && rawVal.includes('\n'))
     return
   }
+  const colH = leftCol ? leftCol.clientHeight : 0
+  const divH = (rowDiv && rowDiv.offsetHeight) || 10
+  const availH = colH > 0 ? Math.max(0, colH - divH) : 0
+  const maxCardH = availH > 0
+    ? Math.max(168, Math.min(Math.floor(availH * 0.62), availH - 180))
+    : 320
+  const rawChrome =
+    card && card.offsetHeight > 0 && ta.offsetHeight > 0
+      ? card.offsetHeight - ta.offsetHeight
+      : (hasAtt ? 186 : 112)
+  const chromeH = Math.max(hasAtt ? 148 : 96, rawChrome)
+  const dynMaxH = Math.max(120, maxCardH - chromeH)
+  ta.dataset.maxComfortHeight = String(dynMaxH)
   if (!hasText) {
     if (ta.style.height) ta.style.height = ''
     if (ta.style.overflowY) ta.style.overflowY = ''
@@ -3133,12 +3152,14 @@ function syncInputAutoHeight() {
   }
   ta.style.height = '40px'
   const needed = Math.ceil(ta.scrollHeight || 40)
-  const nextH = Math.max(40, Math.min(maxH, needed))
+  const nextH = Math.max(40, Math.min(dynMaxH, needed))
   if (nextH <= 42) {
     ta.style.height = ''
+    ta.style.overflowY = 'hidden'
     if (card) card.classList.remove('is-multiline-input')
   } else {
     ta.style.height = `${nextH}px`
+    ta.style.overflowY = needed > dynMaxH ? 'auto' : 'hidden'
     if (card) card.classList.add('is-multiline-input')
   }
 }
@@ -3584,19 +3605,7 @@ async function triggerSaveSuccessEffects() {
 
 async function applyInputGuide() {
   const input = $('#input-text')
-  try {
-    const lastAi = await ctx.invoke('lastAiSummaryDate')
-    const lastAiDate = lastAi && lastAi.date ? String(lastAi.date) : ''
-    const age = lastAiDate ? daysSince(lastAiDate) : Infinity
-    const nextPrompt = await ctx.invoke('getSetting', 'next_prompt')
-    if (age <= GUIDE_PROMPT_MAX_AGE_DAYS && nextPrompt) {
-      input.placeholder = nextPrompt
-      return
-    }
-  } catch {
-    /* 读取失败 → 同样走回退文案 */
-  }
-  input.placeholder = t('today.guideFallback')
+  if (input) input.placeholder = ''
 }
 
 window.__applyInputGuide = applyInputGuide
@@ -4095,6 +4104,8 @@ function stashAndClearDraftFor(prevDate) {
   if (tagNew) tagNew.classList.add('hidden')
   const inputCard = document.querySelector('#view-main .input-card')
   if (inputCard) inputCard.classList.remove('is-editing')
+  if (typeof resetRowSplitRef === 'function') resetRowSplitRef()
+  syncInputEditingClass()
 }
 
 function updateCharCounter() {
@@ -4174,6 +4185,9 @@ function restoreDraft(isDateSwitch = false) {
   }
   if (restoredText || restoredAttachments) {
     setStatus(t('today.draftRestored'), 'warn')
+    syncInputEditingClass()
+    syncInputAutoHeight()
+    requestAnimationFrame(() => syncInputAutoHeight())
   }
 }
 
@@ -6006,6 +6020,7 @@ let cancelActiveDividerDrag = null
 
 let clampSplitWidthRef = null
 let clampRowSplitRef = null
+let resetRowSplitRef = null
 
 function initDividerDrag() {
   const divider = $('#col-divider')
@@ -6230,11 +6245,31 @@ function initRowDividerDrag() {
     syncInputAutoHeight()
   }
 
+  const resetRowSplitToAuto = ({ clearStorage = true } = {}) => {
+    leftCol.classList.remove('has-row-split')
+    inputCard.style.flex = ''
+    if (clearStorage) {
+      try {
+        localStorage.removeItem(ROW_RATIO_KEY)
+      } catch {}
+    }
+    syncInputAutoHeight()
+  }
+
+  resetRowSplitRef = resetRowSplitToAuto
+
   const clampRowSplitOnResize = () => {
     try {
       if (window.innerWidth <= 768) return
+      if (!leftCol.classList.contains('has-row-split')) {
+        syncInputAutoHeight()
+        return
+      }
       const savedRatio = Number(localStorage.getItem(ROW_RATIO_KEY) || 0)
-      if (!savedRatio || !Number.isFinite(savedRatio)) return
+      if (!savedRatio || !Number.isFinite(savedRatio)) {
+        syncInputAutoHeight()
+        return
+      }
       applyRowRatio(savedRatio)
     } catch {}
   }
@@ -6335,12 +6370,7 @@ function initRowDividerDrag() {
   })
 
   rowDiv.addEventListener('dblclick', () => {
-    leftCol.classList.remove('has-row-split')
-    inputCard.style.flex = ''
-    syncInputAutoHeight()
-    try {
-      localStorage.removeItem(ROW_RATIO_KEY)
-    } catch {}
+    resetRowSplitToAuto({ clearStorage: true })
   })
 
   let rowResizeTimer = null
@@ -6349,7 +6379,8 @@ function initRowDividerDrag() {
     rowResizeTimer = setTimeout(clampRowSplitOnResize, 60)
   })
 
-  requestAnimationFrame(clampRowSplitOnResize)
+  // 启动始终默认走按内容自动伸缩（不再自动恢复历史 layout_input_ratio 锁死外框）
+  requestAnimationFrame(() => syncInputAutoHeight())
 }
 
 const PAST_SIDEBAR_CLOSE_SVG =
@@ -6589,6 +6620,7 @@ async function onDeletePoint(pointId, content) {
     cascadeSyncAfterRecordChange,
     clampSplitWidth: (shouldRefit = false) => { if (typeof clampSplitWidthRef === 'function') clampSplitWidthRef(shouldRefit) },
     clampRowSplit: () => { if (typeof clampRowSplitRef === 'function') clampRowSplitRef() },
+    syncInputAutoHeight,
     get draftDirty() { return draftDirty },
     set draftDirty(v) { draftDirty = v },
     draftKey,
