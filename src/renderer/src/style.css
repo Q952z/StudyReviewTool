@@ -23772,3 +23772,91 @@ body[data-theme='dark'] #history-month.cal-input.cal-open,
 body[data-theme='dark'] #history-week-date.cal-input.cal-open {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 15-6-6-6 6'/%3E%3C/svg%3E");
 }
+
+
+/* ============================================================================
+   v1.0 · 历史顶栏 AI 按钮 26px 像素级统一 + 全站细线折角箭头 + 空态线性图标
+   ============================================================================ */
+.history-ai-toolbar-controls .ai-menu-wrap--header .ai-menu-trigger {
+  height: 26px;
+  min-height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  gap: 5px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  box-sizing: border-box;
+}
+
+.history-ai-toolbar-controls .ai-menu-wrap--header .ai-menu-trigger:hover:not(:disabled),
+.history-ai-toolbar-controls .ai-menu-wrap--header.is-open .ai-menu-trigger:not(:disabled) {
+  background: var(--card-bg);
+  border-color: rgba(15, 23, 42, 0.28);
+  color: var(--text);
+}
+
+.history-ai-toolbar-controls .ai-menu-wrap--header.is-open .ai-menu-trigger:not(:disabled) {
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.06);
+}
+
+body[data-theme='dark'] .history-ai-toolbar-controls .ai-menu-wrap--header .ai-menu-trigger:hover:not(:disabled),
+body[data-theme='dark'] .history-ai-toolbar-controls .ai-menu-wrap--header.is-open .ai-menu-trigger:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: var(--text);
+}
+
+body[data-theme='dark'] .history-ai-toolbar-controls .ai-menu-wrap--header.is-open .ai-menu-trigger:not(:disabled) {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+}
+
+.ai-menu-caret,
+#edit-record-modal .edit-record-cat-caret {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  opacity: 0.72;
+  transition: transform 0.15s ease;
+}
+
+.ai-menu-caret svg.lucide,
+#edit-record-modal .edit-record-cat-caret svg.lucide {
+  width: 13px;
+  height: 13px;
+  stroke-width: 1.65;
+  color: currentColor;
+  display: block;
+}
+
+#records-list .record-actions .record-regen-btn.ai-menu-trigger .ai-menu-caret svg.lucide {
+  width: 12px;
+  height: 12px;
+}
+
+.history-empty-card {
+  gap: 10px;
+}
+
+.history-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text-light);
+  opacity: 0.78;
+}
+
+.history-empty-icon svg.lucide {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.65;
+  display: block;
+}

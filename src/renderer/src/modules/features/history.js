@@ -754,23 +754,42 @@ function refreshActionCard(mod) {
   actionCardEls[mod] = card
 }
 
+function buildHistoryEmptyCard(iconName, text) {
+  const box = document.createElement('div')
+  box.className = 'empty history-empty-card'
+  const ico = document.createElement('span')
+  ico.className = 'history-empty-icon'
+  ico.setAttribute('aria-hidden', 'true')
+  ico.innerHTML = icon(iconName)
+  const tx = document.createElement('span')
+  tx.textContent = String(text || '')
+  box.append(ico, tx)
+  return box
+}
+
 function syncActionsAllModeHint(body) {
   const hint = isEnglish()
     ? 'Action suggestions are generated per Week, Month, or Year. Switch the range above to view or generate.'
     : '行动建议按周 / 月 / 年周期生成与追踪，请先切换上方查看方式。'
-  body.innerHTML = `<div class="empty"><span class="empty-emoji">💡</span><span>${escapeHtml(hint)}</span></div>`
+  body.replaceChildren(buildHistoryEmptyCard('target', hint))
 }
 
 function syncPeriodSummaryAllModeUI(isAllMode, subtitle) {
-  const tip = isEnglish() ? 'Switch to Week, Month, or Year to generate a new summary' : '请切至按周 / 按月 / 按年生成周期总结'
+  const noSummaryRecords = !isAllMode && getPeriodSummaryRecords().length === 0
+  const periodDisabled = Boolean(isAllMode || noSummaryRecords)
+  const tip = isAllMode
+    ? (isEnglish() ? 'Switch to Week, Month, or Year to generate a new summary' : '请切至按周 / 按月 / 按年生成周期总结')
+    : noSummaryRecords
+      ? (isEnglish() ? 'No entries in this period yet' : '当前周期暂无可分析的记录')
+      : ''
   for (const id of ['#history-claude', '#history-deepseek']) {
     const b = $(id)
     if (b) {
-      b.disabled = isAllMode
-      b.title = isAllMode ? tip : ''
+      b.disabled = periodDisabled
+      b.title = periodDisabled ? tip : ''
     }
   }
-  ctx.aiMenuMod.syncAiMenuDisabled('period', isAllMode, tip)
+  ctx.aiMenuMod.syncAiMenuDisabled('period', periodDisabled, tip)
   if (subtitle) {
     subtitle.textContent = ''
     subtitle.classList.add('hidden')
@@ -818,9 +837,9 @@ function syncHistoryAiToolbarControls() {
   parts.actionsSlot.classList.toggle('hidden', !isActions)
 }
 
-function buildActionsHeadBtns(isAllMode) {
-  const btnGroup = document.createElement('div')
-  btnGroup.className = 'actions-head-btns'
+function buildActionsHeadBtns(isAllMode, container = null) {
+  const host = container || document.createElement('div')
+  if (!container) host.className = 'history-ai-actions-inner'
   const noHistory = !historyRecords || historyRecords.length === 0
   const actDisabled = isAllMode || noHistory
   const actTip = isAllMode
@@ -838,9 +857,9 @@ function buildActionsHeadBtns(isAllMode) {
   genBtn.innerHTML = `<span class="ds-word">DeepSeek</span><span class="btn-suffix">${t('common.suggestWord')}</span>`
   genBtn.disabled = actDisabled
   genBtn.addEventListener('click', generateActions)
-  ctx.aiMenuMod.wrapAiMenuPair({ scope: 'actions', kind: 'suggest', variant: 'header', align: 'right', claudeBtn, deepseekBtn: genBtn, container: btnGroup })
+  ctx.aiMenuMod.wrapAiMenuPair({ scope: 'actions', kind: 'suggest', variant: 'header', align: 'right', claudeBtn, deepseekBtn: genBtn, container: host })
   ctx.aiMenuMod.syncAiMenuDisabled('actions', actDisabled, actTip)
-  return btnGroup
+  return host
 }
 
 let actionsRenderSeq = 0
@@ -874,11 +893,11 @@ async function renderActionsView() {
   pane.appendChild(head)
 
   const toolbarParts = ensureHistoryAiToolbarSlot()
-  const btnGroup = buildActionsHeadBtns(isAllMode)
   if (toolbarParts && toolbarParts.actionsSlot) {
-    toolbarParts.actionsSlot.replaceChildren(btnGroup)
+    toolbarParts.actionsSlot.replaceChildren()
+    buildActionsHeadBtns(isAllMode, toolbarParts.actionsSlot)
   } else {
-    head.appendChild(btnGroup)
+    head.appendChild(buildActionsHeadBtns(isAllMode))
   }
   syncHistoryAiToolbarControls()
 
@@ -892,7 +911,7 @@ async function renderActionsView() {
   }
 
   if (!historyRecords || historyRecords.length === 0) {
-    body.innerHTML = `<p class="empty">${t('history.actionsNoRecords')}</p>`
+    body.replaceChildren(buildHistoryEmptyCard('target', t('history.actionsNoRecords')))
     return
   }
 
@@ -907,8 +926,7 @@ async function renderActionsView() {
   }
 
   if (!sug) {
-    body.innerHTML =
-      `<div class="empty"><span class="empty-emoji">💡</span><span>${t('history.actionsEmpty')}</span></div>`
+    body.replaceChildren(buildHistoryEmptyCard('target', t('history.actionsEmpty')))
     return
   }
 
@@ -1328,15 +1346,7 @@ function renderPeriodSummaryCards(container, summaries, empty) {
   const opt = typeof empty === 'string' ? { emptyText: empty } : empty || {}
   container.innerHTML = ''
   if (!summaries || summaries.length === 0) {
-    const box = document.createElement('div')
-    box.className = 'empty'
-    const em = document.createElement('span')
-    em.className = 'empty-emoji'
-    em.textContent = '📝'
-    box.appendChild(em)
-    const tx = document.createElement('span')
-    tx.textContent = opt.emptyText || t('history.periodEmpty')
-    box.appendChild(tx)
+    const box = buildHistoryEmptyCard('clipboard-list', opt.emptyText || t('history.periodEmpty'))
     if (opt.actionText && typeof opt.onAction === 'function') {
       const cta = document.createElement('button')
       cta.className = 'btn-ghost period-summary-empty-cta'

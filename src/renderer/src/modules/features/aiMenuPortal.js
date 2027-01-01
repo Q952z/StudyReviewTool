@@ -5,6 +5,7 @@
 // ============================================================================
 import { isHttpMode } from '../../api.js'
 import { isEnglish } from '../../i18n.js'
+import { icon } from '../../icons.js'
 import { closeAllDropdowns, closeDatePicker, notifyFloatingOpen } from '../../ui.js'
 import { appState, registerActions, callAction, bus } from '../core/state.js'
 import {
@@ -286,7 +287,7 @@ function wrapAiMenuPair({ scope, kind = 'summary', variant = 'composer', align =
   const caretSpan = document.createElement('span')
   caretSpan.className = 'ai-menu-caret'
   caretSpan.setAttribute('aria-hidden', 'true')
-  caretSpan.textContent = '▾'
+  caretSpan.innerHTML = icon('chevron-down')
   trigger.append(labelSpan, caretSpan)
   wrap.appendChild(trigger)
 

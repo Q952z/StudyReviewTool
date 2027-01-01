@@ -5508,7 +5508,7 @@ function syncEditRecordCatPill() {
   pill.classList.toggle('has-selection', Boolean(cat))
   pill.innerHTML =
     `${icon('tag')} <span class="edit-record-cat-pill-text">${escapeHtml(label)}</span>` +
-    `<span class="edit-record-cat-caret" aria-hidden="true">▾</span>`
+    `<span class="edit-record-cat-caret" aria-hidden="true">${icon('chevron-down')}</span>`
   pill.title = en ? 'Click to change category / tag' : '点击修改分类或标签'
 }
 
