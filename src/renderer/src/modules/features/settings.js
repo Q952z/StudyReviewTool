@@ -6,7 +6,7 @@
 import { $, hide, show, isImeCooling, renderThemeSeg, updateAccentSwatches, setStatus, showToast, confirmDialog, escapeHtml, resetAllTwoStepConfirms, bindTwoStepConfirm, hideStatusPill } from '../core/domUtils.js'
 import { isEnglish, t, getLangPref, tCategory, tTag } from '../../i18n.js'
 import { icon, hydrateIcons } from '../../icons.js'
-import { closeAllDropdowns, invalidateCalMarks, enhanceSelect } from '../../ui.js'
+import { closeAllDropdowns, closeDatePicker, notifyFloatingOpen, invalidateCalMarks, enhanceSelect } from '../../ui.js'
 import { imgUrl } from '../../api.js'
 import { appState, registerActions, callAction, bus } from '../core/state.js'
 
@@ -1442,6 +1442,8 @@ function renderAIModelDropdown(filterText = '') {
 
 function openAIModelDropdown(filterText = '') {
   closeAllDropdowns()
+  closeDatePicker()
+  notifyFloatingOpen('ai-model-dd')
   ctx.closeAllMindmapLayoutMenus()
   if (typeof ctx.closeDictRowMenu === 'function') ctx.closeDictRowMenu()
   const dd = $('#ai-model-dropdown')
@@ -1750,6 +1752,10 @@ function ensureAIModelSettingsEnhancements() {
     window.addEventListener('dd:open', () => {
       closeAIModelDropdown()
       ctx.closeAllMindmapLayoutMenus()
+    })
+    window.addEventListener('ui:floating-open', (e) => {
+      const src = String((e && e.detail && e.detail.source) || '')
+      if (src !== 'ai-model-dd') closeAIModelDropdown()
     })
   }
 

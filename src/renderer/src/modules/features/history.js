@@ -760,7 +760,7 @@ function syncActionsAllModeHint(body) {
   body.innerHTML = `<div class="empty"><span class="empty-emoji">💡</span><span>${escapeHtml(hint)}</span></div>`
 }
 
-function syncPeriodSummaryAllModeUI(isAllMode, subtitle, label, typeText) {
+function syncPeriodSummaryAllModeUI(isAllMode, subtitle) {
   const tip = isEnglish() ? 'Switch to Week, Month, or Year to generate a new summary' : '请切至按周 / 按月 / 按年生成周期总结'
   for (const id of ['#history-claude', '#history-deepseek']) {
     const b = $(id)
@@ -770,13 +770,9 @@ function syncPeriodSummaryAllModeUI(isAllMode, subtitle, label, typeText) {
     }
   }
   ctx.aiMenuMod.syncAiMenuDisabled('period', isAllMode, tip)
-  if (isAllMode) {
-    const rangeSpan = historyRange.firstDate ? ` (${historyRange.firstDate} ~ ${isEnglish() ? 'Now' : '至今'})` : ''
-    subtitle.textContent = isEnglish()
-      ? `All saved period summaries${rangeSpan}`
-      : `全部历史周期总结${rangeSpan}（切至按周 / 月 / 年可生成新总结）`
-  } else {
-    subtitle.textContent = t('history.periodSubtitleFmt', { label, type: typeText })
+  if (subtitle) {
+    subtitle.textContent = ''
+    subtitle.classList.add('hidden')
   }
 }
 
@@ -812,10 +808,9 @@ async function renderActionsView() {
   const seq = ++actionsRenderSeq
   const pane = $('#history-actions')
   if (!pane) return
-  const mode = historyRange.mode || $('#history-mode').value || 'week'
-  const start = historyRange.start
-  const end = historyRange.end
-  const label = historyRange.label || ''
+  // 实时读取当前 UI 周期范围（与周期总结一致，消除 250ms 防抖窗口内读到旧 historyRange 的串台）
+  const mode = $('#history-mode').value || 'week'
+  const { start, end, label } = computeHistoryRange()
 
   pane.innerHTML = ''
   currentActionSuggestion = null
@@ -830,9 +825,14 @@ async function renderActionsView() {
   title.innerHTML = icon('target') + ' ' + t('history.actionsTitle')
   const sub = document.createElement('div')
   sub.className = 'actions-head-sub'
-  sub.textContent = t('history.actionsSub', { label: label || t('history.actionsCurrentPeriod') })
-  headText.append(title, sub)
   const isAllMode = mode === 'all'
+  if (isAllMode) {
+    sub.textContent = ''
+    sub.classList.add('hidden')
+  } else {
+    sub.textContent = t('history.actionsSub', { label: label || t('history.actionsCurrentPeriod') })
+  }
+  headText.append(title, sub)
   head.append(headText, buildActionsHeadBtns(isAllMode))
   pane.appendChild(head)
 
@@ -1149,7 +1149,8 @@ async function loadPeriodSummaryView() {
     // 用DeepSeek总结」两枚常驻按钮，空态再放一个同功能入口既重复又抢视线。
     // 空态文案顺带指引到右上角入口。
     renderPeriodSummaryCards(currentBox, currentPeriodSummaries, {
-      emptyText: t('history.periodEmpty')
+      emptyText: t('history.periodEmpty'),
+      showTitle: Boolean(isAllMode || currentPeriodSummaries.length > 1)
     })
   } catch (err) {
     if (seq !== periodSummarySeq) return
@@ -1300,22 +1301,27 @@ function renderPeriodSummaryCards(container, summaries, empty) {
     return
   }
 
+  const showTitle = opt.showTitle !== undefined ? Boolean(opt.showTitle) : summaries.length > 1
+
   for (const s of summaries) {
     const card = document.createElement('div')
-    card.className = 'period-summary-card'
+    card.className = 'period-summary-card' + (showTitle ? '' : ' is-single-minimal')
 
     const meta = document.createElement('div')
     meta.className = 'period-summary-meta'
 
-    const title = document.createElement('div')
-    title.className = 'period-summary-title'
-    title.textContent = `${periodTypeText(s.period_type)} · ${s.period_label || `${s.period_start} ~ ${s.period_end}`}`
+    if (showTitle) {
+      const title = document.createElement('div')
+      title.className = 'period-summary-title'
+      title.textContent = `${periodTypeText(s.period_type)} · ${s.period_label || `${s.period_start} ~ ${s.period_end}`}`
+      meta.appendChild(title)
+    }
 
     const info = document.createElement('div')
     info.className = 'period-summary-info'
-    info.textContent = t('history.summaryMeta', { n: s.record_count || 0, time: s.generated_at || t('common.none') })
+    info.textContent = t('history.summaryMeta', { n: s.record_count || 0 })
 
-    meta.append(title, info)
+    meta.appendChild(info)
 
     const actions = document.createElement('div')
     actions.className = 'period-summary-card-actions'
@@ -1512,7 +1518,6 @@ function buildPeriodSummaryMarkdown(summary) {
   return [
     `# ${periodTypeText(summary.period_type)}：${label}`,
     '',
-    `- 周期类型：${periodTypeText(summary.period_type)}`,
     `- 时间范围：${summary.period_start} ~ ${summary.period_end}`,
     `- 汇总记录数：${summary.record_count || 0}`,
     `- 生成时间：${summary.generated_at || ''}`,

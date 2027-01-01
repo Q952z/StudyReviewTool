@@ -1117,98 +1117,20 @@ function hidePreview() {
   syncHeight()
 }
 
-const QW_HAS_CJK_RE = /[\u4e00-\u9fff]/
-const QW_FENCE_RE = /^\s*(?:```|~~~)/
-const QW_END_PUNCT_RE = /[。！？；：.!?;:…—–]$/
-const QW_INDENT_CMD_RE = /^(?:\t| {2,})/
-const QW_STRUCT_LINE_RE =
-  /^(?:#{1,6}\s|>|\||`[^`]+`\s*$|(?:[-*+•·]|\d+[.)、]|[（(]\d+[）)]|[a-zA-Z][.)]|[一二三四五六七八九十]+[、.])\s*)/
-
-function isQwProtectedLine(rawLine) {
-  if (QW_INDENT_CMD_RE.test(rawLine)) return true
-  const trimmed = rawLine.trim()
-  if (!trimmed) return true
-  return QW_STRUCT_LINE_RE.test(trimmed)
-}
-
-/** 与 src/shared/textCleanup.js 同源（quick.js 独立单包不引入共享 chunk，保证 3 HTML === 3 JS） */
-function mergeBrokenLines(input) {
-  const raw = String(input == null ? '' : input)
-  if (!raw || (raw.indexOf('\n') < 0 && raw.indexOf('\r') < 0)) {
-    return { text: raw, mergedCount: 0 }
-  }
-  const lines = raw.split(/\r?\n/)
-  const out = []
-  let inFence = false
-  let prevRaw = null
-  let prevWasFenced = false
-  let mergedCount = 0
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i]
-    if (QW_FENCE_RE.test(line)) {
-      out.push(line)
-      inFence = !inFence
-      prevRaw = line
-      prevWasFenced = true
-      continue
-    }
-    if (inFence) {
-      out.push(line)
-      prevRaw = line
-      prevWasFenced = true
-      continue
-    }
-    if (
-      out.length > 0 &&
-      !prevWasFenced &&
-      prevRaw !== null &&
-      line.trim().length > 0 &&
-      out[out.length - 1].trim().length > 0
-    ) {
-      const prevCombined = out[out.length - 1]
-      const prevTrim = prevCombined.trim()
-      const nextTrim = line.trim()
-      if (
-        QW_HAS_CJK_RE.test(prevTrim) &&
-        QW_HAS_CJK_RE.test(nextTrim) &&
-        prevTrim.length >= 18 &&
-        !QW_END_PUNCT_RE.test(prevTrim) &&
-        !isQwProtectedLine(prevRaw) &&
-        !isQwProtectedLine(line)
-      ) {
-        const left = prevCombined.trimEnd()
-        const right = line.trimStart()
-        const sep = /[A-Za-z0-9]$/.test(left) && /^[A-Za-z0-9]/.test(right) ? ' ' : ''
-        out[out.length - 1] = left + sep + right
-        mergedCount++
-        prevRaw = out[out.length - 1]
-        prevWasFenced = false
-        continue
-      }
-    }
-    out.push(line)
-    prevRaw = line
-    prevWasFenced = false
-  }
-  if (mergedCount === 0) return { text: raw, mergedCount: 0 }
-  return { text: out.join('\n'), mergedCount }
-}
-
 function updatePreview(it, textEl) {
   if (!preview) return
   if (!it || !needsPreview(it, textEl)) { hidePreview(); return }
   const full = String(it.full || it.text || '')
   if (previewId !== it.id) {
     previewId = it.id
-    // v76.86 + v1.1.1 结构：预览窗纯文字，渲染层温和合并碎换行（不改动原记录）
+    // v76.86 + v1.1.2 结构：预览窗纯文字，100% 尊重原文换行（不再自动拼行）
     preview.replaceChildren()
     const body = document.createElement('div')
     body.className = 'qw-preview-body'
     const text = document.createElement('div')
     text.className = 'qw-preview-text'
     // markTokens 内部先转义再包 <code>/<mark>，用户输入已实体化 → 无注入面
-    const previewDisplay = mergeBrokenLines(full).text
-    text.innerHTML = markTokens(previewDisplay)
+    text.innerHTML = markTokens(full)
     body.appendChild(text)
     preview.appendChild(body)
   }

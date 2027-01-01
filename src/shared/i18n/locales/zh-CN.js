@@ -1106,7 +1106,7 @@ export default {
     summaryCardCopy: '复制',
     summaryCardExport: '导出 Markdown',
     summaryCardDelete: '删除',
-    summaryMeta: '{n} 条记录 · {time}',
+    summaryMeta: '共 {n} 条记录',
     periodSummaryEditHint: '点击正文可直接编辑，失焦或按 Esc 自动保存',
     periodSummarySaved: '周期总结已自动保存',
     periodSummaryEmptyWarn: '总结正文不能为空',

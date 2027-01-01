@@ -3,7 +3,7 @@
 // 分类/标签管理、dictOverlay 自定义排序、#cat-popover 级联浮层与设置页主从双栏
 // 架构红线：仅静态依赖 core/* 与共享基础库，严禁直接 import 同级 features/*。
 // ============================================================================
-import { setSelectCreateHandler, closeAllDropdowns } from '../../ui.js'
+import { setSelectCreateHandler, closeAllDropdowns, closeDatePicker, notifyFloatingOpen } from '../../ui.js'
 import { t, tCategory, tTag, isEnglish, untranslateCategory, untranslateTag } from '../../i18n.js'
 import { $, isImeCooling, escapeHtml, setStatus, showHud, confirmDialog, bindTwoStepConfirm } from '../core/domUtils.js'
 import { icon } from '../../icons.js'
@@ -955,6 +955,10 @@ function ensureCatPopovers() {
     window.addEventListener('resize', () => {
       if (isCatPopoverOpen()) closeCatPopover()
     })
+    window.addEventListener('ui:floating-open', (e) => {
+      const src = String((e && e.detail && e.detail.source) || '')
+      if (src !== 'cat-popover' && isCatPopoverOpen()) closeCatPopover()
+    })
     document.addEventListener(
       'scroll',
       (e) => {
@@ -1287,6 +1291,9 @@ async function openRecordCategoryPopover(record, anchorEl) {
     return
   }
   if (isCatPopoverOpen()) closeCatPopover()
+  closeAllDropdowns()
+  closeDatePicker()
+  notifyFloatingOpen('cat-popover')
   ctx.aiMenuMod.closeActiveAiMenu()
   if (typeof ctx.closeAllMindmapLayoutMenus === 'function') ctx.closeAllMindmapLayoutMenus()
   if (typeof ctx.closeAIModelDropdown === 'function') ctx.closeAIModelDropdown()
@@ -1316,6 +1323,9 @@ async function openBatchCategoryPopover(anchorEl) {
     setStatus(t('today.batchModalNoRecords'), 'warn')
     return
   }
+  closeAllDropdowns()
+  closeDatePicker()
+  notifyFloatingOpen('cat-popover')
   ctx.aiMenuMod.closeActiveAiMenu()
   if (typeof ctx.closeAllMindmapLayoutMenus === 'function') ctx.closeAllMindmapLayoutMenus()
   if (typeof ctx.closeAIModelDropdown === 'function') ctx.closeAIModelDropdown()
@@ -1342,6 +1352,9 @@ async function openEditModalCategoryPopover(anchorEl) {
     return
   }
   if (isCatPopoverOpen()) closeCatPopover()
+  closeAllDropdowns()
+  closeDatePicker()
+  notifyFloatingOpen('cat-popover')
   ctx.aiMenuMod.closeActiveAiMenu()
   if (typeof ctx.closeAllMindmapLayoutMenus === 'function') ctx.closeAllMindmapLayoutMenus()
   if (typeof ctx.closeAIModelDropdown === 'function') ctx.closeAIModelDropdown()
@@ -1560,6 +1573,9 @@ async function onToggleSaveMeta() {
     return
   }
   if (isCatPopoverOpen()) closeCatPopover()
+  closeAllDropdowns()
+  closeDatePicker()
+  notifyFloatingOpen('cat-popover')
   ctx.aiMenuMod.closeActiveAiMenu()
   if (typeof ctx.closeAllMindmapLayoutMenus === 'function') ctx.closeAllMindmapLayoutMenus()
   if (typeof ctx.closeAIModelDropdown === 'function') ctx.closeAIModelDropdown()
@@ -1776,7 +1792,7 @@ let activeDictMenuState = null
 
 function closeDictRowMenu() {
   if (!activeDictMenuState) return
-  const { menuEl, row, btn, onOutside, onKey, onScroll } = activeDictMenuState
+  const { menuEl, row, btn, onOutside, onKey, onScroll, onFloatingOpen } = activeDictMenuState
   activeDictMenuState = null
   if (menuEl) {
     menuEl.classList.add('hidden')
@@ -1787,6 +1803,7 @@ function closeDictRowMenu() {
   document.removeEventListener('pointerdown', onOutside, true)
   document.removeEventListener('keydown', onKey, true)
   window.removeEventListener('resize', onScroll)
+  if (onFloatingOpen) window.removeEventListener('ui:floating-open', onFloatingOpen)
   const catList = $('#dict-cat-list')
   const tagList = $('#dict-tag-list')
   if (catList) catList.removeEventListener('scroll', onScroll)
@@ -1811,6 +1828,8 @@ function openDictRowMenu(kind, name, row, btn) {
   }
   closeDictRowMenu()
   closeAllDropdowns()
+  closeDatePicker()
+  notifyFloatingOpen('dict-row-menu')
   closeCatPopover()
   if (typeof ctx.closeActiveAiMenu === 'function') ctx.closeActiveAiMenu()
   if (typeof ctx.closeAIModelDropdown === 'function') ctx.closeAIModelDropdown()
@@ -1876,10 +1895,15 @@ function openDictRowMenu(kind, name, row, btn) {
     }
   }
   const onScroll = () => closeDictRowMenu()
-  activeDictMenuState = { menuEl, row, btn, onOutside, onKey, onScroll }
+  const onFloatingOpen = (ev) => {
+    const src = String((ev && ev.detail && ev.detail.source) || '')
+    if (src !== 'dict-row-menu') closeDictRowMenu()
+  }
+  activeDictMenuState = { menuEl, row, btn, onOutside, onKey, onScroll, onFloatingOpen }
   document.addEventListener('pointerdown', onOutside, true)
   document.addEventListener('keydown', onKey, true)
   window.addEventListener('resize', onScroll)
+  window.addEventListener('ui:floating-open', onFloatingOpen)
   const catList = $('#dict-cat-list')
   const tagList = $('#dict-tag-list')
   if (catList) catList.addEventListener('scroll', onScroll, { passive: true })

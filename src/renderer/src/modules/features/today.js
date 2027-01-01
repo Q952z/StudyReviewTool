@@ -5,7 +5,7 @@
 // ============================================================================
 import { $, showHud, setStatus, isImeCooling, hide, bindTwoStepConfirm, showToast, applyTheme, reportRuntimeError, renderThemeSeg, themeMQ, updateAccentSwatches, resetAllTwoStepConfirms, show, escapeHtml, confirmDialog } from '../core/domUtils.js'
 import { isEnglish, t, setRendererLang, formatMonthDayWeekday, formatShortDateBadge, tp, tTag, tCategory, untranslateTag } from '../../i18n.js'
-import { attachDatePicker, enhanceSelect, invalidateCalMarks, closeAllDropdowns, openSelectDropdown } from '../../ui.js'
+import { attachDatePicker, enhanceSelect, invalidateCalMarks, closeAllDropdowns, closeDatePicker, notifyFloatingOpen, openSelectDropdown } from '../../ui.js'
 import { rollTo, triggerBurstParticles } from '../../micro.js'
 import { isHttpMode, imgUrl } from '../../api.js'
 import { icon } from '../../icons.js'
@@ -1140,6 +1140,9 @@ function bindEvents() {
   // 三视图切换（大纲/时间线/导图）与时间线排序
   document.querySelectorAll('#history-view-switch .seg-btn').forEach((b) => {
     b.addEventListener('click', () => {
+      closeDatePicker()
+      closeAllDropdowns()
+      notifyFloatingOpen('history-view-switch')
       ctx.historyView = b.dataset.view
       ctx.renderHistoryView()
       if (typeof syncAllScrollLatestPills === 'function') syncAllScrollLatestPills()

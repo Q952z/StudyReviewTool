@@ -843,7 +843,7 @@ window.__offlineReadQueue = offlineReadQueue
   const layoutBase = (opts = {}) => {
     cacheStageMetrics()
     const m = computeModeWidths()
-    defaultMode = m.aspect >= LONG_ASPECT ? 'fit-width' : 'fit-screen'
+    defaultMode = 'fit-screen'
     const key = !opts.ignoreSaved ? getViewStateKey(img.getAttribute('src')) : ''
     const saved = key ? viewStateMap.get(key) : null
     if (saved) {
@@ -897,8 +897,8 @@ window.__offlineReadQueue = offlineReadQueue
 
   const reset = () => {
     cacheStageMetrics()
-    const m = computeModeWidths()
-    defaultMode = m.aspect >= LONG_ASPECT ? 'fit-width' : 'fit-screen'
+    computeModeWidths()
+    defaultMode = 'fit-screen'
     applyViewMode(activeBaseMode || defaultMode, { pulse: true })
   }
 

@@ -1,13 +1,14 @@
 // ============================================================================
 // src/shared/textCleanup.js
-// 保守碎换行整理纯函数（编辑弹窗手动整理 & 思维导图渲染层共用）
+// 保守碎换行整理纯函数（仅由编辑弹窗「整理碎换行」手动按钮调用）
 // ----------------------------------------------------------------------------
 // 仅合并“外部复制粘贴带入的中文半句硬回车”，严格豁免：
 //   - 空行分段、围栏代码块（``` / ~~~）
 //   - 纯英文/代码/命令/YAML/JSON/SQL/URL/ASCII 表格（要求相邻两行均含汉字）
-//   - 短标题与短条目（要求上一行去首尾空格后 >= 18 字符）
+//   - 短标题与短条目（按上一行合并前原始单行长度 >= 18 字符判定，切断滚雪球吞并）
 //   - 句末/结构标点结尾行（。！？；：.!?;:…—–）
 //   - 缩进命令行、Markdown 标题/引用/表格、独立反引号行、各类列表编号项
+//   - 键值/概念定义要点行（前 24 字内含 `：` / `: `，或连续概念定义句）
 // ============================================================================
 
 const HAS_CJK_RE = /[\u4e00-\u9fff]/
@@ -16,12 +17,18 @@ const END_PUNCT_RE = /[。！？；：.!?;:…—–]$/
 const INDENT_CMD_RE = /^(?:\t| {2,})/
 const STRUCT_LINE_RE =
   /^(?:#{1,6}\s|>|\||`[^`]+`\s*$|(?:[-*+•·]|\d+[.)、]|[（(]\d+[）)]|[a-zA-Z][.)]|[一二三四五六七八九十]+[、.])\s*)/
+// 键值/概念要点行：如「快捷键：Ctrl+D」「{变量:.2f}：保留...」「input()：...」「Host: 127.0.0.1」
+const KEY_VALUE_LINE_RE = /^[^，。！？；\n]{1,24}(?:：(?!["“「『])|:\s+)/
+// 独立概念定义行：如「脚本是...」「shell是...」
+const ASCII_TERM_DEF_RE = /^[A-Za-z][A-Za-z0-9_.+-]{1,20}(?:是指|是一种|是一个|就是|是)/
+const TOPIC_DEF_LINE_RE = /^(?:[A-Za-z][A-Za-z0-9_.+-]{1,20}|[\u4e00-\u9fff]{2,8})(?:是指|是一种|是一个|就是|是)/
 
 function isProtectedLine(rawLine) {
   if (INDENT_CMD_RE.test(rawLine)) return true
   const trimmed = rawLine.trim()
   if (!trimmed) return true
   if (STRUCT_LINE_RE.test(trimmed)) return true
+  if (KEY_VALUE_LINE_RE.test(trimmed)) return true
   return false
 }
 
@@ -39,7 +46,7 @@ export function mergeBrokenLines(input) {
   const lines = raw.split(/\r?\n/)
   const out = []
   let inFence = false
-  let prevRaw = null
+  let prevOrigRaw = null
   let prevWasFenced = false
   let mergedCount = 0
 
@@ -49,13 +56,13 @@ export function mergeBrokenLines(input) {
     if (isFence) {
       out.push(line)
       inFence = !inFence
-      prevRaw = line
+      prevOrigRaw = line
       prevWasFenced = true
       continue
     }
     if (inFence) {
       out.push(line)
-      prevRaw = line
+      prevOrigRaw = line
       prevWasFenced = true
       continue
     }
@@ -63,37 +70,40 @@ export function mergeBrokenLines(input) {
     const canTryMerge =
       out.length > 0 &&
       !prevWasFenced &&
-      prevRaw !== null &&
+      prevOrigRaw !== null &&
       line.trim().length > 0 &&
       out[out.length - 1].trim().length > 0
 
     if (canTryMerge) {
-      const prevCombined = out[out.length - 1]
-      const prevTrim = prevCombined.trim()
+      const prevOrigTrim = prevOrigRaw.trim()
       const nextTrim = line.trim()
+      const isNewTopicDef =
+        ASCII_TERM_DEF_RE.test(nextTrim) ||
+        (TOPIC_DEF_LINE_RE.test(prevOrigTrim) && TOPIC_DEF_LINE_RE.test(nextTrim))
       const shouldMerge =
-        HAS_CJK_RE.test(prevTrim) &&
+        HAS_CJK_RE.test(prevOrigTrim) &&
         HAS_CJK_RE.test(nextTrim) &&
-        prevTrim.length >= 18 &&
-        !END_PUNCT_RE.test(prevTrim) &&
-        !isProtectedLine(prevRaw) &&
-        !isProtectedLine(line)
+        prevOrigTrim.length >= 18 &&
+        !END_PUNCT_RE.test(prevOrigTrim) &&
+        !isProtectedLine(prevOrigRaw) &&
+        !isProtectedLine(line) &&
+        !isNewTopicDef
 
       if (shouldMerge) {
-        const left = prevCombined.trimEnd()
+        const left = out[out.length - 1].trimEnd()
         const right = line.trimStart()
         const sep = /[A-Za-z0-9]$/.test(left) && /^[A-Za-z0-9]/.test(right) ? ' ' : ''
         out[out.length - 1] = left + sep + right
         mergedCount++
-        // 保持当前合并段的起始行特征（非结构行），并更新 prevRaw 供后续判断
-        prevRaw = out[out.length - 1]
+        // 严格记录本轮刚并入的原始单行，切断滚雪球长度累加误吞后续短要点
+        prevOrigRaw = line
         prevWasFenced = false
         continue
       }
     }
 
     out.push(line)
-    prevRaw = line
+    prevOrigRaw = line
     prevWasFenced = false
   }
 

@@ -5,7 +5,7 @@
 // ============================================================================
 import { isHttpMode } from '../../api.js'
 import { isEnglish } from '../../i18n.js'
-import { closeAllDropdowns } from '../../ui.js'
+import { closeAllDropdowns, closeDatePicker, notifyFloatingOpen } from '../../ui.js'
 import { appState, registerActions, callAction, bus } from '../core/state.js'
 import {
   $,
@@ -167,6 +167,10 @@ function ensureAiMenuGlobals() {
   window.addEventListener('resize', () => {
     if (activeAiMenu) closeActiveAiMenu()
   })
+  window.addEventListener('ui:floating-open', (e) => {
+    const src = String((e && e.detail && e.detail.source) || '')
+    if (src !== 'ai-menu' && activeAiMenu) closeActiveAiMenu()
+  })
   document.addEventListener('scroll', (e) => {
     if (!activeAiMenu) return
     const target = e.target
@@ -238,6 +242,8 @@ function openAiMenu(entry) {
   if (typeof ctx.closeCatPopover === 'function') ctx.closeCatPopover()
   if (typeof ctx.closeAllMindmapLayoutMenus === 'function') ctx.closeAllMindmapLayoutMenus()
   if (typeof closeAllDropdowns === 'function') closeAllDropdowns()
+  if (typeof closeDatePicker === 'function') closeDatePicker()
+  notifyFloatingOpen('ai-menu')
   syncAiMenuKeyBadgeForBtn(entry.deepseekBtn)
   // v1.0：先锁死输入卡展开态，再量锚点定位，杜绝 180ms 收缩竞态与空矩形飞移 (0, 0)
   activeAiMenu = entry

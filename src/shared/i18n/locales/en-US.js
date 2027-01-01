@@ -1106,7 +1106,7 @@ export default {
     summaryCardCopy: 'Copy',
     summaryCardExport: 'Export Markdown',
     summaryCardDelete: 'Delete',
-    summaryMeta: '{n} entries · {time}',
+    summaryMeta: '{n} entries',
     periodSummaryEditHint: 'Click to edit — auto-saves on blur or Esc',
     periodSummarySaved: 'Period summary saved',
     periodSummaryEmptyWarn: 'Summary content cannot be empty',

@@ -5,7 +5,7 @@
 // ============================================================================
 import { t, tTag, isEnglish } from '../../i18n.js'
 import { isHttpMode, imgUrl } from '../../api.js'
-import { closeAllDropdowns } from '../../ui.js'
+import { closeAllDropdowns, closeDatePicker, notifyFloatingOpen } from '../../ui.js'
 import { icon } from '../../icons.js'
 import { straightenQuotes } from '../../mindmap.js'
 import { appState, registerActions, callAction, bus } from '../core/state.js'
@@ -640,6 +640,8 @@ function openMmTagDropdown() {
   ctx.closeCatPopover()
   ctx.closeActiveAiMenu()
   closeAllDropdowns()
+  closeDatePicker()
+  notifyFloatingOpen('mm-tagbar')
   if (reviewTopbarHideTimer) {
     clearTimeout(reviewTopbarHideTimer)
     reviewTopbarHideTimer = null
@@ -823,6 +825,10 @@ function ensureReviewFocusControls() {
     )
     window.addEventListener('resize', () => {
       if (isMmTagDropdownOpen()) closeMmTagDropdown()
+    })
+    window.addEventListener('ui:floating-open', (e) => {
+      const src = String((e && e.detail && e.detail.source) || '')
+      if (src !== 'mm-tagbar' && isMmTagDropdownOpen()) closeMmTagDropdown()
     })
   }
 }

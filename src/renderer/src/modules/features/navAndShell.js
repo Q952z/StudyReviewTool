@@ -5,6 +5,7 @@
 // ============================================================================
 import { t } from '../../i18n.js'
 import { unlock } from '../../api.js'
+import { closeAllDropdowns, closeDatePicker, notifyFloatingOpen } from '../../ui.js'
 import { appState, registerActions, callAction, bus } from '../core/state.js'
 import {
   $,
@@ -660,6 +661,9 @@ function installTopNavTabReorder() {
 function switchTab(which) {
   ctx.closeCatPopover()
   ctx.closeActiveAiMenu()
+  closeDatePicker()
+  closeAllDropdowns()
+  notifyFloatingOpen('tab-switch')
   if (which !== 'main') ctx.flushActiveInlineEdit()
   if (typeof ctx.closeMmTagDropdown === 'function') ctx.closeMmTagDropdown()
   if (typeof resetGlobalSearch === 'function') {

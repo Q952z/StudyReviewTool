@@ -7,7 +7,7 @@ import { tTag, tCategory, t, isEnglish, formatMonthShort } from '../../i18n.js'
 import { $, escapeHtml, reportRuntimeError, setStatus } from '../core/domUtils.js'
 import { expectedMindmapSnapshot, getMindmapRenderKey, prewarmMindmapThumbs, getMindmapThumbCacheStats, inspectMindmapTreeMetrics, renderMindmap as renderMarkmapDefault, resetMindmap as resetMarkmapDefault, refitMindmap as refitMarkmapDefault, getMindmapLevelState as getMarkmapLevelStateDefault, setMindmapLevel as setMarkmapLevelDefault, expandActiveBranch as expandMarkmapActiveBranchDefault, getActiveBranchState as getMarkmapActiveBranchDefault, setActiveBranchByLabel as setMarkmapActiveBranchByLabelDefault, setMindmapJumpHandler as setMarkmapJumpHandlerDefault, handleMindmapArrowFold as handleMarkmapArrowFoldDefault } from '../../mindmap.js'
 import { icon } from '../../icons.js'
-import { closeAllDropdowns } from '../../ui.js'
+import { closeAllDropdowns, closeDatePicker, notifyFloatingOpen } from '../../ui.js'
 import { hasCustomMindmap, destroyCustomMindmap, renderCustomMindmap, refitCustomMindmap, getCustomMindmapLevelState, setCustomMindmapLevel, expandCustomActiveBranch, getCustomActiveBranchState, setCustomActiveBranchByLabel, setCustomMindmapJumpHandler, handleCustomMindmapArrowFold } from '../../mindmapLayouts.js'
 import { appState, registerActions, callAction, bus } from '../core/state.js'
 
@@ -754,6 +754,8 @@ function ensureMindmapLayoutPickers() {
         const willOpen = !picker.classList.contains('is-open')
         if (willOpen) {
           closeAllDropdowns()
+          closeDatePicker()
+          notifyFloatingOpen('mm-layout')
           ctx.closeAIModelDropdown()
           ctx.aiMenuMod.closeActiveAiMenu()
           if (typeof ctx.closeCatPopover === 'function') ctx.closeCatPopover()
@@ -798,6 +800,10 @@ function ensureMindmapLayoutPickers() {
         closeAllMindmapLayoutMenus()
       }
     }, true)
+    window.addEventListener('ui:floating-open', (e) => {
+      const src = String((e && e.detail && e.detail.source) || '')
+      if (src !== 'mm-layout') closeAllMindmapLayoutMenus()
+    })
   }
 }
 

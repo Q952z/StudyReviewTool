@@ -15,7 +15,6 @@ import { zoomIdentity, select } from 'd3'
 // Lucide 线条图标（空状态占位与导图根节点用）
 import { icon } from './icons.js'
 import { t as tr, tCategory, tTag, isEnglish } from './i18n.js'
-import { mergeBrokenLines } from '../../shared/textCleanup.js'
 // 注：markmap-view 0.18+ 的节点样式由库自身自动注入，无需引入 CSS 文件
 
 /** Markdown → 导图数据 的转换器（创建一次反复用） */
@@ -3478,18 +3477,14 @@ function groupByBranch(records) {
     const first = rawParts[0]
     const bracketed = (first.startsWith('(') && first.endsWith(')')) || (first.startsWith('（') && first.endsWith('）'))
     if (bracketed) {
-      // 场景①：去壳 + 后续行保守合并碎换行后全量聚合进单一子节点（仅作用于显示副本，0 改原记录）
+      // 场景①：去壳 + 后续行 100% 尊重原文换行聚合进单一子节点（0 改原记录，不再自动拼行）
       const main = first.slice(1, -1).trim() || first
-      const restRaw = rawLines.slice(firstNonEmptyIdx + 1).join('\n')
-      const restMerged = mergeBrokenLines(restRaw).text
-      const restParts = restMerged.split(/\r?\n/).map((x) => String(x).trim()).filter(Boolean)
+      const restParts = rawLines.slice(firstNonEmptyIdx + 1).map((x) => String(x).trim()).filter(Boolean)
       const rest = restParts.join('\n')
       attach(effCat, effTag, main, r.images, r, rest ? [rest] : [], recFiles)
     } else {
-      // 场景②：仅对显示副本保守合并碎换行后单节点收敛（\n 由 appendBranches 转 <br>，0 改原记录）
-      const mergedDisplay = mergeBrokenLines(cleaned).text
-      const parts = mergedDisplay.split(/\r?\n/).map((x) => String(x).trim()).filter(Boolean)
-      attach(effCat, effTag, parts.join('\n'), r.images, r, [], recFiles)
+      // 场景②：100% 尊重原文换行单节点收敛（\n 由 appendBranches 转 <br>，不再自动拼行）
+      attach(effCat, effTag, rawParts.join('\n'), r.images, r, [], recFiles)
     }
   }
 

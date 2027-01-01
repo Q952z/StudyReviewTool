@@ -1,35 +1,39 @@
 {
-  "version": "1.1.1",
-  "date": "2026-12-31",
+  "version": "1.1.2",
+  "date": "2027-01-01",
   "zh": {
     "items": [
       {
         "tag": "new",
-        "title": "编辑记录新增「整理碎换行」按钮，一键合并粘贴带入的半句回车"
+        "title": "编辑记录新增「整理碎换行」按钮，一键合并粘贴带入的半句回车且不误伤键值要点"
       },
       {
         "tag": "improve",
-        "title": "桌面端与 iPad 离线复习均改为线性翻页，到首尾自动止步不乱序"
+        "title": "查看图片默认改为「整图」全览，保留右上角适宽切换与本次打开的缩放记忆"
       },
       {
         "tag": "improve",
-        "title": "思维导图与快捷预览框加宽并温和拼平碎换行，搜索摘要不再切断英文词"
+        "title": "历史回顾周期总结精简重复标题与秒级时间戳，单条总结卡片更清爽"
+      },
+      {
+        "tag": "improve",
+        "title": "历史回顾右侧按周/按月框统一下拉箭头与手型光标，全站弹层自动互斥不重叠"
+      },
+      {
+        "tag": "improve",
+        "title": "思维导图与快捷预览框加宽并完整保留原文换行，搜索摘要不再切断英文词"
+      },
+      {
+        "tag": "improve",
+        "title": "左侧输入框随内容自动伸缩并去除占位提示，桌面端与 iPad 离线复习改为线性翻页"
       },
       {
         "tag": "fix",
-        "title": "修复复习日期跨时区解析偏差，排期始终按本地日期准确计算"
+        "title": "修复复习日期跨时区解析偏差、快速切标签串台及行动建议切换延迟读旧范围"
       },
       {
         "tag": "fix",
-        "title": "修复 iPad 离线页大图灯箱按键穿透，并拦截组合键误触评分"
-      },
-      {
-        "tag": "fix",
-        "title": "修复快速切换复习胶囊时的状态串台，补齐空格预览与输入法按键防误触"
-      },
-      {
-        "tag": "fix",
-        "title": "左侧输入框改为随内容自动伸缩并去除占位提示，修复分割线留白与窄窗下历史导图遮挡及工具栏溢出"
+        "title": "修复 iPad 离线页灯箱按键穿透，并补齐空格预览与输入法组字防误触"
       }
     ]
   },
@@ -37,32 +41,74 @@
     "items": [
       {
         "tag": "new",
-        "title": "Added a Fix Line Breaks button in Edit Entry to clean pasted mid-sentence breaks"
+        "title": "Added Fix Line Breaks in Edit Entry to clean pasted breaks without merging key-value lines"
       },
       {
         "tag": "improve",
-        "title": "Switched desktop and iPad offline review navigation to linear stepping with edge stops"
+        "title": "Defaulted image viewer to Fit Whole Image while keeping Fit Width and session zoom memory"
       },
       {
         "tag": "improve",
-        "title": "Widened mindmaps and quick preview, smoothed broken wraps, and stopped mid-word search breaks"
+        "title": "Removed redundant headings and second-level timestamps from period summary cards"
+      },
+      {
+        "tag": "improve",
+        "title": "Unified week/month range dropdown styling and made all popovers mutually exclusive"
+      },
+      {
+        "tag": "improve",
+        "title": "Widened mindmaps and quick preview while preserving original line breaks and whole words"
+      },
+      {
+        "tag": "improve",
+        "title": "Made composer auto-resize without placeholders and switched review paging to linear stepping"
       },
       {
         "tag": "fix",
-        "title": "Fixed review date parsing so scheduling always follows your local calendar day"
+        "title": "Fixed local review date parsing, rapid tag switches, and stale action range reads"
       },
       {
         "tag": "fix",
-        "title": "Blocked key pass-through while viewing lightbox images and ignored modifier combos on iPad"
-      },
-      {
-        "tag": "fix",
-        "title": "Prevented stale state on rapid tag switches and tightened Space preview and IME guards"
-      },
-      {
-        "tag": "fix",
-        "title": "Made composer auto-resize by content without placeholder text, fixing resize gaps and narrow history overlaps"
+        "title": "Blocked iPad lightbox key pass-through and tightened Space preview and IME guards"
       }
     ]
-  }
+  },
+  "history": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-27",
+      "zh": {
+        "items": [
+          {
+            "tag": "new",
+            "title": "思维导图新增柔和点阵画布，历史按年导图按上中下旬整洁分组"
+          },
+          {
+            "tag": "improve",
+            "title": "深色模式焕新为中性石墨灰，记录卡片操作按钮常态自动降噪"
+          },
+          {
+            "tag": "fix",
+            "title": "修好深色复习顶栏遮挡标签问题，鼠标移出后回收更干脆"
+          }
+        ]
+      },
+      "en": {
+        "items": [
+          {
+            "tag": "new",
+            "title": "Added subtle dot-grid mindmap canvas and clean decade history columns"
+          },
+          {
+            "tag": "improve",
+            "title": "Refreshed dark mode to neutral graphite and softened card action buttons"
+          },
+          {
+            "tag": "fix",
+            "title": "Fixed dark review topbar overlap and sped up topbar auto-hide"
+          }
+        ]
+      }
+    }
+  ]
 }

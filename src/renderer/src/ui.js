@@ -245,8 +245,10 @@ export function enhanceSelect(select) {
   }
 
   const openMenu = (anchorEl) => {
-    // 先关掉其它已打开的下拉，保证全局只有一个浮层
+    // 先关掉其它已打开的下拉与日历浮层，保证全站同时只有一个浮层
+    closeDatePicker()
     for (const inst of ddInstances) if (inst !== api) inst.close()
+    notifyFloatingOpen('dd:' + (select.id || ''))
     try {
       window.dispatchEvent(new CustomEvent('dd:open', { detail: { selectId: select.id || '' } }))
     } catch {
@@ -385,6 +387,22 @@ export function closeAllDropdowns() {
   for (const inst of ddInstances) inst.close()
 }
 
+/** 统一广播「某浮层即将展开」，用于全站各模块（下拉/日历/AI菜单/布局/分类/复习标签/模型列表）双向互斥 */
+export function notifyFloatingOpen(source = '') {
+  if (typeof window === 'undefined') return
+  try {
+    window.dispatchEvent(new CustomEvent('ui:floating-open', { detail: { source: String(source || '') } }))
+  } catch {
+    /* ignore */
+  }
+}
+
+/** 统一关闭 ui.js 托管的全部下拉与日历浮层 */
+export function closeUiFloating() {
+  closeAllDropdowns()
+  closeDatePicker()
+}
+
 onLocaleChange(() => {
   for (const inst of ddInstances) {
     if (inst && typeof inst.sync === 'function') inst.sync()
@@ -488,7 +506,9 @@ export function attachDatePicker(input, opts = {}) {
   }
 
   const openPanel = () => {
+    closeAllDropdowns()
     if (openCalPanel && openCalPanel !== api) openCalPanel.close()
+    notifyFloatingOpen('cal:' + (input.id || ''))
     // 浏览起点：当前值，无值则今天。
     // day 模式取显示文本里的首个日期 —— 区间显示「A ~ B」时锚点 = A，切片 (0,4)/(5,7) 仍成立
     const now = new Date()
@@ -527,10 +547,14 @@ export function attachDatePicker(input, opts = {}) {
     panel.style.left = left + 'px'
     panel.style.top = top + 'px'
     panel.style.visibility = ''
+    input.classList.add('cal-open')
+    if (trigger && trigger !== input) trigger.classList.add('cal-open')
     openCalPanel = api
   }
   const closePanel = () => {
     panel.classList.add('hidden')
+    input.classList.remove('cal-open')
+    if (trigger && trigger !== input) trigger.classList.remove('cal-open')
     if (openCalPanel === api) openCalPanel = null
   }
 
@@ -686,6 +710,7 @@ export function attachDatePicker(input, opts = {}) {
 
   trigger.addEventListener('click', (e) => {
     e.stopPropagation()
+    if (e.detail > 0 && trigger === input) input.blur()
     panel.classList.contains('hidden') ? openPanel() : closePanel()
   })
 
@@ -798,6 +823,11 @@ export function showConfirmDialog(opts = {}) {
 // ---------------------------------------------------------------------------
 
 if (typeof document !== 'undefined') {
+  window.addEventListener('ui:floating-open', (e) => {
+    const src = String((e && e.detail && e.detail.source) || '')
+    if (!src.startsWith('dd:')) closeAllDropdowns()
+    if (!src.startsWith('cal:')) closeDatePicker()
+  })
   document.addEventListener('click', (e) => {
     if (!e.target.closest('.dd-wrap') && !e.target.closest('.dd-menu')) closeAllDropdowns()
     if (!e.target.closest('.cal-panel') && !e.target.closest('.cal-input')) closeDatePicker()

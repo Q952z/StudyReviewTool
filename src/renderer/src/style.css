@@ -23559,3 +23559,138 @@ body[data-theme='dark'] #edit-record-modal .edit-record-fix-breaks-btn:focus-vis
     transition: none;
   }
 }
+
+
+/* ============================================================================
+   v1.0 · 周期总结头部极简去冗余 & 历史右侧时间框统一标准下拉外观
+   ============================================================================ */
+#period-summary-subtitle,
+#history-period-summaries .period-summary-section > h3 {
+  display: none;
+}
+
+#history-period-summaries .period-summary-section {
+  margin-top: 10px;
+  padding-top: 12px;
+}
+
+.period-summary-card.is-single-minimal {
+  align-items: center;
+}
+
+.period-summary-card.is-single-minimal .period-summary-info {
+  margin-top: 0;
+  font-size: 12.5px;
+}
+
+.history-toolbar input.cal-input {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  caret-color: transparent;
+  outline: none;
+  padding: 6px 28px 6px 12px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text);
+  background-color: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-align: left;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%2364748b' d='M1.5 3L5 6.8L8.5 3Z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 10px 10px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+#history-month.cal-input {
+  min-width: 140px;
+  width: 140px;
+  flex: 0 0 auto;
+}
+
+#history-week-date.cal-input {
+  width: 210px;
+  flex: 0 0 auto;
+  text-align: left;
+}
+
+.history-toolbar input.cal-input:hover {
+  border-color: rgba(0, 0, 0, 0.18);
+  background-color: var(--card-bg);
+}
+
+.history-toolbar input.cal-input:focus {
+  outline: none;
+}
+
+.history-toolbar input.cal-input.cal-open,
+.history-toolbar input.cal-input:focus-visible {
+  outline: none;
+  border-color: rgba(15, 23, 42, 0.34);
+  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.06);
+}
+
+.history-toolbar input.cal-input.cal-open {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%2364748b' d='M1.5 7L5 3.2L8.5 7Z'/%3E%3C/svg%3E");
+}
+
+body[data-theme='dark'] .history-toolbar input.cal-input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%2394a3b8' d='M1.5 3L5 6.8L8.5 3Z'/%3E%3C/svg%3E");
+}
+
+body[data-theme='dark'] .history-toolbar input.cal-input:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  background-color: var(--card-bg);
+}
+
+body[data-theme='dark'] .history-toolbar input.cal-input:focus {
+  outline: none;
+}
+
+body[data-theme='dark'] .history-toolbar input.cal-input.cal-open,
+body[data-theme='dark'] .history-toolbar input.cal-input:focus-visible {
+  outline: none;
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+}
+
+body[data-theme='dark'] .history-toolbar input.cal-input.cal-open {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%2394a3b8' d='M1.5 7L5 3.2L8.5 7Z'/%3E%3C/svg%3E");
+}
+
+#history-month.cal-input,
+#history-week-date.cal-input {
+  background-color: var(--surface-2);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%2364748b' d='M1.5 3L5 6.8L8.5 3Z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 10px 10px;
+}
+
+#history-month.cal-input:hover,
+#history-week-date.cal-input:hover {
+  background-color: var(--card-bg);
+}
+
+#history-month.cal-input.cal-open,
+#history-week-date.cal-input.cal-open {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%2364748b' d='M1.5 7L5 3.2L8.5 7Z'/%3E%3C/svg%3E");
+}
+
+body[data-theme='dark'] #history-month.cal-input,
+body[data-theme='dark'] #history-week-date.cal-input {
+  background-color: var(--surface-2);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%2394a3b8' d='M1.5 3L5 6.8L8.5 3Z'/%3E%3C/svg%3E");
+}
+
+body[data-theme='dark'] #history-month.cal-input:hover,
+body[data-theme='dark'] #history-week-date.cal-input:hover {
+  background-color: var(--card-bg);
+}
+
+body[data-theme='dark'] #history-month.cal-input.cal-open,
+body[data-theme='dark'] #history-week-date.cal-input.cal-open {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%2394a3b8' d='M1.5 7L5 3.2L8.5 7Z'/%3E%3C/svg%3E");
+}
