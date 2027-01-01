@@ -13,11 +13,11 @@
       },
       {
         "tag": "improve",
-        "title": "历史回顾周期总结精简重复标题与秒级时间戳，单条总结卡片更清爽"
+        "title": "周期总结与行动建议精简重复标题栏并去除秒级时间戳，AI 操作按钮并入顶栏最右侧"
       },
       {
         "tag": "improve",
-        "title": "历史回顾右侧按周/按月框统一下拉箭头与手型光标，全站弹层自动互斥不重叠"
+        "title": "历史回顾按周/按月框统一细线折角箭头与手型光标，全站弹层自动互斥不重叠"
       },
       {
         "tag": "improve",
@@ -49,11 +49,11 @@
       },
       {
         "tag": "improve",
-        "title": "Removed redundant headings and second-level timestamps from period summary cards"
+        "title": "Removed redundant summary/action headers and timestamps, moving AI buttons into the top bar"
       },
       {
         "tag": "improve",
-        "title": "Unified week/month range dropdown styling and made all popovers mutually exclusive"
+        "title": "Unified week/month range chevron styling and made all popovers mutually exclusive"
       },
       {
         "tag": "improve",

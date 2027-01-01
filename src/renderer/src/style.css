@@ -23694,3 +23694,81 @@ body[data-theme='dark'] #history-month.cal-input.cal-open,
 body[data-theme='dark'] #history-week-date.cal-input.cal-open {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%2394a3b8' d='M1.5 7L5 3.2L8.5 7Z'/%3E%3C/svg%3E");
 }
+
+
+/* ============================================================================
+   v1.0 · 历史回顾重复标题行彻底消解 + AI 按钮并入顶栏最右侧 + 细线折角箭头统一
+   ============================================================================ */
+#view-history .history-toolbar-row #timeline-sort.hidden {
+  display: none !important;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.history-ai-toolbar-controls {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.history-ai-toolbar-controls.hidden,
+.history-ai-toolbar-controls .history-ai-slot.hidden {
+  display: none !important;
+}
+
+.history-ai-toolbar-controls .history-ai-slot,
+.history-ai-toolbar-controls .actions-head-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.history-ai-toolbar-controls .ai-menu-wrap--header .ai-menu-trigger {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 12.5px;
+  border-radius: 8px;
+}
+
+#history-period-summaries .period-summary-head,
+#history-actions .actions-head {
+  display: none !important;
+}
+
+#history-period-summaries .period-summary-section {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+#history-actions .actions-body {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+#history-month.cal-input,
+#history-week-date.cal-input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 11px center;
+  background-size: 14px 14px;
+}
+
+#history-month.cal-input.cal-open,
+#history-week-date.cal-input.cal-open {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 15-6-6-6 6'/%3E%3C/svg%3E");
+}
+
+body[data-theme='dark'] #history-month.cal-input,
+body[data-theme='dark'] #history-week-date.cal-input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 11px center;
+  background-size: 14px 14px;
+}
+
+body[data-theme='dark'] #history-month.cal-input.cal-open,
+body[data-theme='dark'] #history-week-date.cal-input.cal-open {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m18 15-6-6-6 6'/%3E%3C/svg%3E");
+}

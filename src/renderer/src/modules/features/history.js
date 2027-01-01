@@ -357,6 +357,7 @@ function renderHistoryView(opts = null) {
   }
   $('#timeline-sort').classList.toggle('hidden', historyView !== 'timeline' || empty)
   if (typeof ctx.syncHistoryMindmapControlsPlacement === 'function') ctx.syncHistoryMindmapControlsPlacement()
+  syncHistoryAiToolbarControls()
   // v76.83：行动建议 / 周期总结 是宏观视角，不需要局部标签切片 —— 直接藏掉过滤条
   const macroView = historyView === 'actions' || historyView === 'summaries'
   const tagcloud = $('#history-tagcloud')
@@ -776,6 +777,47 @@ function syncPeriodSummaryAllModeUI(isAllMode, subtitle) {
   }
 }
 
+function ensureHistoryAiToolbarSlot() {
+  const row = document.querySelector('.history-toolbar-row')
+  if (!row) return null
+  let slot = document.getElementById('history-ai-toolbar-controls')
+  if (!slot) {
+    slot = document.createElement('div')
+    slot.id = 'history-ai-toolbar-controls'
+    slot.className = 'history-ai-toolbar-controls hidden'
+    row.appendChild(slot)
+  }
+  let periodSlot = document.getElementById('history-ai-period-slot')
+  if (!periodSlot) {
+    periodSlot = document.createElement('div')
+    periodSlot.id = 'history-ai-period-slot'
+    periodSlot.className = 'history-ai-slot hidden'
+    slot.appendChild(periodSlot)
+  }
+  let actionsSlot = document.getElementById('history-ai-actions-slot')
+  if (!actionsSlot) {
+    actionsSlot = document.createElement('div')
+    actionsSlot.id = 'history-ai-actions-slot'
+    actionsSlot.className = 'history-ai-slot hidden'
+    slot.appendChild(actionsSlot)
+  }
+  const periodWrap = document.querySelector('.ai-menu-wrap[data-ai-scope="period"]')
+  if (periodWrap && periodWrap.parentNode !== periodSlot) {
+    periodSlot.appendChild(periodWrap)
+  }
+  return { slot, periodSlot, actionsSlot }
+}
+
+function syncHistoryAiToolbarControls() {
+  const parts = ensureHistoryAiToolbarSlot()
+  if (!parts) return
+  const isSummaries = historyView === 'summaries'
+  const isActions = historyView === 'actions'
+  parts.slot.classList.toggle('hidden', !isSummaries && !isActions)
+  parts.periodSlot.classList.toggle('hidden', !isSummaries)
+  parts.actionsSlot.classList.toggle('hidden', !isActions)
+}
+
 function buildActionsHeadBtns(isAllMode) {
   const btnGroup = document.createElement('div')
   btnGroup.className = 'actions-head-btns'
@@ -817,24 +859,28 @@ async function renderActionsView() {
   for (const k of Object.keys(actionCardEls)) delete actionCardEls[k]
 
   const head = document.createElement('div')
-  head.className = 'actions-head'
+  head.className = 'actions-head hidden'
   const headText = document.createElement('div')
   headText.className = 'actions-head-text'
   const title = document.createElement('div')
   title.className = 'actions-head-title'
   title.innerHTML = icon('target') + ' ' + t('history.actionsTitle')
   const sub = document.createElement('div')
-  sub.className = 'actions-head-sub'
+  sub.className = 'actions-head-sub hidden'
   const isAllMode = mode === 'all'
-  if (isAllMode) {
-    sub.textContent = ''
-    sub.classList.add('hidden')
-  } else {
-    sub.textContent = t('history.actionsSub', { label: label || t('history.actionsCurrentPeriod') })
-  }
+  sub.textContent = ''
   headText.append(title, sub)
-  head.append(headText, buildActionsHeadBtns(isAllMode))
+  head.appendChild(headText)
   pane.appendChild(head)
+
+  const toolbarParts = ensureHistoryAiToolbarSlot()
+  const btnGroup = buildActionsHeadBtns(isAllMode)
+  if (toolbarParts && toolbarParts.actionsSlot) {
+    toolbarParts.actionsSlot.replaceChildren(btnGroup)
+  } else {
+    head.appendChild(btnGroup)
+  }
+  syncHistoryAiToolbarControls()
 
   const body = document.createElement('div')
   body.className = 'actions-body'
@@ -1138,6 +1184,7 @@ async function loadPeriodSummaryView() {
     historyDataRange.end === end
 
   syncPeriodSummaryAllModeUI(isAllMode, subtitle, label, typeText)
+  syncHistoryAiToolbarControls()
   currentBox.innerHTML = `<p class="empty">${t('history.periodLoading')}</p>`
 
   try {
