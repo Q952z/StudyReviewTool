@@ -1,79 +1,131 @@
 {
-  "version": "1.1.2",
-  "date": "2027-01-01",
+  "version": "1.1.3",
+  "date": "2027-01-02",
   "zh": {
     "items": [
       {
-        "tag": "new",
-        "title": "编辑记录新增「整理碎换行」按钮，一键合并粘贴带入的半句回车且不误伤键值要点"
+        "tag": "improve",
+        "title": "API Key 改用系统级安全存储加密保存，老用户升级后自动迁移免重填"
       },
       {
         "tag": "improve",
-        "title": "查看图片默认改为「整图」全览，保留右上角适宽切换与本次打开的缩放记忆"
+        "title": "设置页不再回显明文密钥并新增「清除密钥」，导出全量备份自动剔除密钥"
       },
       {
         "tag": "improve",
-        "title": "周期总结与行动建议精简重复标题栏并去除秒级时间戳，AI 操作按钮并入顶栏最右侧"
-      },
-      {
-        "tag": "improve",
-        "title": "历史回顾按周/按月框统一细线折角箭头与手型光标，全站弹层自动互斥不重叠"
-      },
-      {
-        "tag": "improve",
-        "title": "思维导图与快捷预览框加宽并完整保留原文换行，搜索摘要不再切断英文词"
-      },
-      {
-        "tag": "improve",
-        "title": "左侧输入框随内容自动伸缩并去除占位提示，桌面端与 iPad 离线复习改为线性翻页"
+        "title": "全面开启窗口安全沙箱与外链导航守卫，外部链接统一交由系统浏览器打开"
       },
       {
         "tag": "fix",
-        "title": "修复复习日期跨时区解析偏差、快速切标签串台及行动建议切换延迟读旧范围"
+        "title": "修复老版本升级时数据库迁移顺序隐患，保障历史数据平稳过渡"
       },
       {
-        "tag": "fix",
-        "title": "修复 iPad 离线页灯箱按键穿透，并补齐空格预览与输入法组字防误触"
+        "tag": "improve",
+        "title": "移除编辑弹窗「整理碎换行」按钮，全程 100% 保留笔记与代码原文换行"
       }
     ]
   },
   "en": {
     "items": [
       {
-        "tag": "new",
-        "title": "Added Fix Line Breaks in Edit Entry to clean pasted breaks without merging key-value lines"
+        "tag": "improve",
+        "title": "Encrypted API keys via system secure storage with automatic silent migration"
       },
       {
         "tag": "improve",
-        "title": "Defaulted image viewer to Fit Whole Image while keeping Fit Width and session zoom memory"
+        "title": "Stopped echoing plaintext keys, added Clear Key, and scrubbed keys from backup archives"
       },
       {
         "tag": "improve",
-        "title": "Removed redundant summary/action headers and timestamps, moving AI buttons into the top bar"
-      },
-      {
-        "tag": "improve",
-        "title": "Unified week/month range chevron styling and made all popovers mutually exclusive"
-      },
-      {
-        "tag": "improve",
-        "title": "Widened mindmaps and quick preview while preserving original line breaks and whole words"
-      },
-      {
-        "tag": "improve",
-        "title": "Made composer auto-resize without placeholders and switched review paging to linear stepping"
+        "title": "Enabled full window sandboxing and external link navigation guards"
       },
       {
         "tag": "fix",
-        "title": "Fixed local review date parsing, rapid tag switches, and stale action range reads"
+        "title": "Fixed legacy database migration ordering so older databases upgrade cleanly"
       },
       {
-        "tag": "fix",
-        "title": "Blocked iPad lightbox key pass-through and tightened Space preview and IME guards"
+        "tag": "improve",
+        "title": "Removed Fix Line Breaks from Edit Entry to preserve original note formatting"
       }
     ]
   },
   "history": [
+    {
+      "version": "1.1.2",
+      "date": "2027-01-01",
+      "zh": {
+        "items": [
+          {
+            "tag": "new",
+            "title": "编辑记录新增「整理碎换行」按钮，一键合并粘贴带入的半句回车且不误伤键值要点"
+          },
+          {
+            "tag": "improve",
+            "title": "查看图片默认改为「整图」全览，保留右上角适宽切换与本次打开的缩放记忆"
+          },
+          {
+            "tag": "improve",
+            "title": "周期总结与行动建议精简重复标题栏并去除秒级时间戳，AI 操作按钮并入顶栏最右侧"
+          },
+          {
+            "tag": "improve",
+            "title": "历史回顾按周/按月框统一细线折角箭头与手型光标，全站弹层自动互斥不重叠"
+          },
+          {
+            "tag": "improve",
+            "title": "思维导图与快捷预览框加宽并完整保留原文换行，搜索摘要不再切断英文词"
+          },
+          {
+            "tag": "improve",
+            "title": "左侧输入框随内容自动伸缩并去除占位提示，桌面端与 iPad 离线复习改为线性翻页"
+          },
+          {
+            "tag": "fix",
+            "title": "修复复习日期跨时区解析偏差、快速切标签串台及行动建议切换延迟读旧范围"
+          },
+          {
+            "tag": "fix",
+            "title": "修复 iPad 离线页灯箱按键穿透，并补齐空格预览与输入法组字防误触"
+          }
+        ]
+      },
+      "en": {
+        "items": [
+          {
+            "tag": "new",
+            "title": "Added Fix Line Breaks in Edit Entry to clean pasted breaks without merging key-value lines"
+          },
+          {
+            "tag": "improve",
+            "title": "Defaulted image viewer to Fit Whole Image while keeping Fit Width and session zoom memory"
+          },
+          {
+            "tag": "improve",
+            "title": "Removed redundant summary/action headers and timestamps, moving AI buttons into the top bar"
+          },
+          {
+            "tag": "improve",
+            "title": "Unified week/month range chevron styling and made all popovers mutually exclusive"
+          },
+          {
+            "tag": "improve",
+            "title": "Widened mindmaps and quick preview while preserving original line breaks and whole words"
+          },
+          {
+            "tag": "improve",
+            "title": "Made composer auto-resize without placeholders and switched review paging to linear stepping"
+          },
+          {
+            "tag": "fix",
+            "title": "Fixed local review date parsing, rapid tag switches, and stale action range reads"
+          },
+          {
+            "tag": "fix",
+            "title": "Blocked iPad lightbox key pass-through and tightened Space preview and IME guards"
+          }
+        ]
+      }
+    },
     {
       "version": "1.1.0",
       "date": "2026-12-27",

@@ -988,7 +988,6 @@ function createTables() {
     CREATE INDEX IF NOT EXISTS idx_record_images_record ON record_images(record_id);
     CREATE INDEX IF NOT EXISTS idx_points_tag ON points(tag);
     CREATE INDEX IF NOT EXISTS idx_points_category ON points(category);
-    CREATE INDEX IF NOT EXISTS idx_records_day_active ON records(period_type, deleted_at, record_date DESC, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_action_items_suggestion ON action_items(suggestion_id);
     CREATE UNIQUE INDEX IF NOT EXISTS idx_period_summaries_unique
       ON period_summaries(period_type, period_start, period_end);
@@ -1064,6 +1063,8 @@ function createTables() {
   if (!recordCols.has('deleted_at')) {
     db.exec("ALTER TABLE records ADD COLUMN deleted_at TEXT DEFAULT ''")
   }
+  // 依赖迁移列（period_type / deleted_at）的索引必须在补列完成之后再建，避免老库升级启动报错
+  db.exec('CREATE INDEX IF NOT EXISTS idx_records_day_active ON records(period_type, deleted_at, record_date DESC, created_at DESC)')
   // v76.50：打卡被选频次**落到记录本体**。为什么不再只用 search_frecency：
   //   那张表按 (query, record_id) 分桶，旧榜单只统计 query='' 的桶 —— 用户在「?关键词」态
   //   选中的每一次都记进了各自关键词的桶，永远不进榜单 → 用户看到「我天天用打卡，
@@ -4820,6 +4821,29 @@ export function backupDatabase(destPath) {
 }
 
 /**
+ * 脱敏导出的数据库副本：仅操作临时目录中的备份副本，绝不触碰运行期主库。
+ * 清除所有 aikey_* 记录，避免导出 ZIP 泄漏密钥或换机恢复带入无法解密的坏密文。
+ * @param {string} dbFilePath 临时副本库路径
+ * @returns {number} 删除的密钥条数
+ */
+export function scrubExportedDbSecrets(dbFilePath) {
+  const tmpDb = new Database(dbFilePath)
+  try {
+    const info = tmpDb.prepare("DELETE FROM settings WHERE key LIKE 'aikey_%'").run()
+    try { tmpDb.pragma('wal_checkpoint(TRUNCATE)') } catch { /* ignore non-WAL copy */ }
+    return Number(info?.changes || 0)
+  } finally {
+    tmpDb.close()
+    for (const suffix of ['-wal', '-shm']) {
+      const sidecar = `${dbFilePath}${suffix}`
+      if (fs.existsSync(sidecar)) {
+        try { fs.rmSync(sidecar, { force: true }) } catch { /* ignore */ }
+      }
+    }
+  }
+}
+
+/**
  * v62：启动期滚动备份 —— 每天一份一致性快照，最多保留最近 keepDays 天。
  *
  * 规则（对应安全审计点 ③）：
@@ -4937,10 +4961,22 @@ export function getSetting(key) {
   return row ? row.value : null
 }
 
+/** 桌面端通用 settings:get / settings:set 禁止读写的敏感键正则 */
+export const SENSITIVE_DESKTOP_SETTING_RE = /^(aikey_|password_hash|auth_|mobile_pin|mobile_token)/i
+
+export function isSensitiveDesktopSettingKey(key) {
+  return SENSITIVE_DESKTOP_SETTING_RE.test(String(key || '').trim())
+}
+
 /** 写入一项配置（存在则覆盖） */
 export function setSetting(key, value) {
   db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, String(value))
   if (/dict|cat|tag/i.test(String(key || ''))) bumpDataVersion()
+}
+
+/** 删除一项配置（用于显式清除已保存的 API Key 等） */
+export function deleteSetting(key) {
+  db.prepare('DELETE FROM settings WHERE key = ?').run(String(key))
 }
 
 // ============================================================================

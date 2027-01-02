@@ -1248,10 +1248,92 @@ const aiProviderModelDrafts = new Map()
 const aiProviderFetchedModels = new Map()
 
 let aiActiveProviderId = ''
+let aiActiveProviderKeyInfo = { configured: false, maskedHint: '' }
 
 let aiSettingsModalObserver = null
 
 let aiModelDocClickBound = false
+
+function normalizeProviderKeyInfo(res) {
+  if (res && typeof res === 'object') {
+    return {
+      configured: Boolean(res.configured),
+      maskedHint: String(res.maskedHint || '').trim()
+    }
+  }
+  const raw = String(res || '').trim()
+  if (!raw) return { configured: false, maskedHint: '' }
+  const tail = raw.length >= 4 ? raw.slice(-4) : raw
+  if (raw.length <= 6) return { configured: true, maskedHint: `••••${tail}` }
+  const prefixMatch = raw.match(/^[a-z]{2,4}-/i)
+  return { configured: true, maskedHint: `${prefixMatch ? prefixMatch[0] : ''}••••${tail}` }
+}
+
+function renderProviderKeyStateUI(info) {
+  const normalized = normalizeProviderKeyInfo(info)
+  aiActiveProviderKeyInfo = normalized
+  const keyEl = $('#provider-key')
+  const state = $('#provider-key-state')
+  const clearBtn = $('#btn-clear-provider-key')
+  if (keyEl) {
+    keyEl.placeholder = normalized.configured && normalized.maskedHint
+      ? t('settings.providerKeySavedPlaceholder', { mask: normalized.maskedHint })
+      : t('settings.providerKeyPlaceholder')
+  }
+  if (state) {
+    if (normalized.configured) {
+      const savedText = normalized.maskedHint
+        ? String(t('settings.providerKeySavedMasked', { mask: normalized.maskedHint }) || '')
+        : String(t('settings.providerKeySaved') || '')
+      const cleanText = savedText.replace(/^[✓✔]\s*/, '')
+      state.innerHTML = `<span class="ai-key-saved-icon" aria-hidden="true">${icon('check')}</span><span>${escapeHtml(cleanText)}</span>`
+    } else {
+      state.innerHTML = icon('triangle-alert') + ' ' + t('settings.providerKeyMissing')
+    }
+    state.className = 'settings-note'
+  }
+  if (clearBtn) {
+    clearBtn.textContent = t('settings.providerKeyClearBtn')
+    clearBtn.classList.toggle('hidden', !normalized.configured)
+  }
+}
+
+async function onClearProviderKeyClick(e) {
+  if (e && e.detail > 0 && e.currentTarget) e.currentTarget.blur()
+  const pid = $('#provider-select')?.value || aiActiveProviderId
+  if (!pid) return
+  const clearBtn = $('#btn-clear-provider-key')
+  if (clearBtn) clearBtn.disabled = true
+  try {
+    let res = { configured: false, maskedHint: '' }
+    if (window.api && typeof window.api.clearAIProviderKey === 'function') {
+      res = await ctx.invoke('clearAIProviderKey', pid)
+    } else {
+      await ctx.invoke('saveAIProviderSettings', pid, { [pid]: '' })
+    }
+    const keyEl = $('#provider-key')
+    if (keyEl) keyEl.value = ''
+    setProviderKeyMasked(true)
+    const p = ctx.providerList.find((x) => x.id === pid)
+    const nextInfo = normalizeProviderKeyInfo(res)
+    if (p) p.hasKey = nextInfo.configured
+    const sel = $('#provider-select')
+    if (sel && p) {
+      const opt = [...sel.options].find((o) => o.value === pid)
+      if (opt) {
+        opt.textContent = p.name + (p.hasKey ? t('settings.providerConfiguredSuffix') : t('settings.providerUnconfiguredSuffix'))
+      }
+      enhanceSelect(sel)
+    }
+    renderProviderKeyStateUI(nextInfo)
+    void ctx.aiMenuMod.refreshAiProviderKeyState(true)
+    showToast(t('settings.providerKeyCleared'), 1800)
+  } catch (err) {
+    showToast(String(err?.message || err || 'Clear failed'), 2200)
+  } finally {
+    if (clearBtn) clearBtn.disabled = false
+  }
+}
 
 function setProviderKeyMasked(masked = true) {
   const keyEl = $('#provider-key')
@@ -1471,6 +1553,7 @@ function refreshAIModelPanelLocale() {
   const en = isEnglish()
   const keyEl = $('#provider-key')
   setProviderKeyMasked(!keyEl || keyEl.type !== 'text')
+  renderProviderKeyStateUI(aiActiveProviderKeyInfo)
   const toggleBtn = $('#btn-ai-model-toggle')
   if (toggleBtn) {
     const lbl = en ? 'Choose model' : '选择模型'
@@ -1514,9 +1597,19 @@ function ensureAIModelSettingsEnhancements() {
     })
     wrap.appendChild(eyeBtn)
     keyCol.appendChild(wrap)
+    const stateRow = document.createElement('div')
+    stateRow.className = 'ai-key-state-row'
     if (keyState && keyField && keyField.contains(keyState)) {
-      keyCol.appendChild(keyState)
+      stateRow.appendChild(keyState)
     }
+    const clearBtn = document.createElement('button')
+    clearBtn.type = 'button'
+    clearBtn.id = 'btn-clear-provider-key'
+    clearBtn.className = 'ai-key-clear-btn hidden'
+    clearBtn.textContent = t('settings.providerKeyClearBtn')
+    clearBtn.addEventListener('click', onClearProviderKeyClick)
+    stateRow.appendChild(clearBtn)
+    keyCol.appendChild(stateRow)
     if (keyField) keyField.classList.add('ss-row-inline')
   }
   setProviderKeyMasked(true)
@@ -1795,18 +1888,11 @@ async function onProviderSelectChange() {
   const p = ctx.providerList.find((x) => x.id === nextPid)
   if (!p) return
   aiActiveProviderId = p.id
-  const savedKey = await ctx.invoke('getAIProviderKey', p.id)
+  const keyInfo = await ctx.invoke('getAIProviderKey', p.id)
   if (seq !== providerSwitchSeq) return
-  $('#provider-key').value = savedKey || ''
+  $('#provider-key').value = ''
   setProviderKeyMasked(true)
-  const state = $('#provider-key-state')
-  if (savedKey) {
-    const savedText = String(t('settings.providerKeySaved') || '').replace(/^[✓✔]\s*/, '')
-    state.innerHTML = `<span class="ai-key-saved-icon" aria-hidden="true">${icon('check')}</span><span>${escapeHtml(savedText)}</span>`
-  } else {
-    state.innerHTML = icon('triangle-alert') + ' ' + t('settings.providerKeyMissing')
-  }
-  state.className = 'settings-note'
+  renderProviderKeyStateUI(keyInfo)
   if (modelEl) {
     const storedModel = aiProviderModelDrafts.has(p.id) ? aiProviderModelDrafts.get(p.id) : (p.customModel || '')
     modelEl.value = storedModel ? formatAIModelDisplayName(storedModel) : ''
@@ -1834,6 +1920,10 @@ async function onSaveSettings() {
     //   这里**不再重复写库** —— 原来这一行会让「取消」按钮彻底失去意义（见 syncFooterForPanel）。
 
     await ctx.invoke('saveAIProviderSettings', providerId, keysPayload, model)
+    if (key) {
+      const keyEl = $('#provider-key')
+      if (keyEl) keyEl.value = ''
+    }
     void ctx.aiMenuMod.refreshAiProviderKeyState(true)
 
     // ---- 每日提醒部分 ----

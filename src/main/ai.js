@@ -15,9 +15,114 @@
 import path from 'node:path'
 import { AsyncLocalStorage } from 'node:async_hooks'
 import dotenv from 'dotenv'
-import { getSetting, setSetting, listTagNames, listCategoryNames, getTaxonomyContextForAI, validateMetaAgainstLibrary } from './db.js'
+import { getSetting, setSetting, deleteSetting, listTagNames, listCategoryNames, getTaxonomyContextForAI, validateMetaAgainstLibrary } from './db.js'
 
 const periodPromptStore = new AsyncLocalStorage()
+
+const ENC_KEY_PREFIX = 'enc:v1:'
+let _safeStorage = null
+let _safeStorageWarned = false
+
+/** 注入 Electron safeStorage（由主进程启动时注册，单元测试可注入 mock） */
+export function configureSafeStorage(storage) {
+  _safeStorage = storage || null
+  _safeStorageWarned = false
+}
+
+function isSafeStorageReady() {
+  try {
+    return Boolean(
+      _safeStorage &&
+      typeof _safeStorage.isEncryptionAvailable === 'function' &&
+      typeof _safeStorage.encryptString === 'function' &&
+      typeof _safeStorage.decryptString === 'function' &&
+      _safeStorage.isEncryptionAvailable()
+    )
+  } catch {
+    return false
+  }
+}
+
+/** 生成用于界面提示的脱敏尾号（如 sk-••••a1b2 / ••••a1b2），绝不返回明文 */
+export function maskApiKey(raw) {
+  const s = String(raw || '').trim()
+  if (!s) return ''
+  const tail = s.length >= 4 ? s.slice(-4) : s
+  if (s.length <= 6) return `••••${tail}`
+  const prefixMatch = s.match(/^[a-z]{2,4}-/i)
+  const prefix = prefixMatch ? prefixMatch[0] : ''
+  return `${prefix}••••${tail}`
+}
+
+/** 使用系统凭据库加密 API Key；不可用时保守降级不崩溃 */
+export function encryptSecret(plain) {
+  const text = String(plain || '').trim()
+  if (!text) return ''
+  if (text.startsWith(ENC_KEY_PREFIX)) return text
+  if (isSafeStorageReady()) {
+    const buf = _safeStorage.encryptString(text)
+    return `${ENC_KEY_PREFIX}${Buffer.from(buf).toString('base64')}`
+  }
+  if (!_safeStorageWarned) {
+    _safeStorageWarned = true
+    console.warn('[AI] safeStorage unavailable; falling back to local storage for API key')
+  }
+  return text
+}
+
+/** 解密已存储的 API Key；遇到跨机/损坏密文安全返回空串，遇到历史明文标记待升级 */
+export function decryptSecret(stored) {
+  const raw = String(stored || '').trim()
+  if (!raw) return { value: '', wasPlaintext: false, failed: false }
+  if (raw.startsWith(ENC_KEY_PREFIX)) {
+    try {
+      if (!_safeStorage || typeof _safeStorage.decryptString !== 'function') {
+        return { value: '', wasPlaintext: false, failed: true }
+      }
+      const buf = Buffer.from(raw.slice(ENC_KEY_PREFIX.length), 'base64')
+      const plain = String(_safeStorage.decryptString(buf) || '').trim()
+      return { value: plain, wasPlaintext: false, failed: false }
+    } catch {
+      console.warn('[AI] Failed to decrypt stored API key (may belong to another machine or user)')
+      return { value: '', wasPlaintext: false, failed: true }
+    }
+  }
+  return { value: raw, wasPlaintext: true, failed: false }
+}
+
+/** 读取某服务商在数据库中保存的 Key；若为历史明文且加密可用，自动原地升级加密 */
+function readStoredProviderKey(providerId) {
+  if (!PROVIDERS[providerId]) return ''
+  const keyName = `aikey_${providerId}`
+  const raw = getSetting(keyName)
+  if (!raw || !String(raw).trim()) return ''
+  const { value, wasPlaintext } = decryptSecret(raw)
+  if (wasPlaintext && value && isSafeStorageReady()) {
+    try {
+      setSetting(keyName, encryptSecret(value))
+    } catch { /* ignore migration write error */ }
+  }
+  return value
+}
+
+/** 启动时扫描全部服务商密钥，将历史明文自动无感加密升级 */
+export function migrateStoredProviderKeys() {
+  let migrated = 0
+  if (!isSafeStorageReady()) return migrated
+  for (const id of Object.keys(PROVIDERS)) {
+    const keyName = `aikey_${id}`
+    const raw = getSetting(keyName)
+    if (!raw || !String(raw).trim() || String(raw).trim().startsWith(ENC_KEY_PREFIX)) continue
+    const { value, wasPlaintext } = decryptSecret(raw)
+    if (wasPlaintext && value) {
+      try {
+        setSetting(keyName, encryptSecret(value))
+        migrated += 1
+      } catch { /* ignore */ }
+    }
+  }
+  return migrated
+}
 
 // ============================================================================
 // 服务商注册表：以后要新增服务商，在这里加一项即可（保持 OpenAI 兼容接口）
@@ -217,6 +322,7 @@ export function cancelCurrentGenerate() {
 export function initAIConfig(appRoot) {
   // override: true → .env 里的值优先于系统环境变量（在这里改了就以这里为准）
   dotenv.config({ path: path.join(appRoot, '.env'), override: true, quiet: true })
+  try { migrateStoredProviderKeys() } catch { /* ignore if db not ready */ }
   return { ok: true }
 }
 
@@ -224,7 +330,7 @@ export function initAIConfig(appRoot) {
 export function providerHasKey(providerId) {
   const provider = PROVIDERS[providerId]
   if (!provider) return false
-  if ((getSetting(`aikey_${providerId}`) || '').trim()) return true
+  if (readStoredProviderKey(providerId)) return true
   return Boolean((process.env[provider.envKey] || '').trim())
 }
 
@@ -237,7 +343,8 @@ export function getSelectedProvider() {
 /** 读取某服务商的 Key（设置表优先，其次 .env / 环境变量） */
 function resolveApiKey(providerId) {
   const provider = PROVIDERS[providerId]
-  return (getSetting(`aikey_${providerId}`) || '').trim() || (process.env[provider.envKey] || '').trim()
+  if (!provider) return ''
+  return readStoredProviderKey(providerId) || (process.env[provider.envKey] || '').trim()
 }
 
 // ============================================================================
@@ -658,10 +765,27 @@ export function saveProviderSettings(providerId, keys) {
   if (!PROVIDERS[providerId]) throw new Error('未知的服务商')
   for (const [id, key] of Object.entries(keys || {})) {
     if (!PROVIDERS[id]) continue
-    if (typeof key === 'string') setSetting(`aikey_${id}`, key.trim())
+    if (typeof key === 'string') {
+      const trimmed = key.trim()
+      if (!trimmed) deleteSetting(`aikey_${id}`)
+      else setSetting(`aikey_${id}`, encryptSecret(trimmed))
+    }
   }
   setSetting('ai_provider', providerId)
   return { selected: providerId }
+}
+
+/** 显式清除某服务商在数据库中保存的 API Key */
+export function clearProviderKey(providerId) {
+  if (!PROVIDERS[providerId]) throw new Error('未知的服务商')
+  deleteSetting(`aikey_${providerId}`)
+  const envFallback = (process.env[PROVIDERS[providerId].envKey] || '').trim()
+  return {
+    providerId,
+    cleared: true,
+    configured: Boolean(envFallback),
+    maskedHint: envFallback ? maskApiKey(envFallback) : ''
+  }
 }
 
 const AI_MODELS_CACHE_KEY = 'aimodels_cache_v1'
@@ -754,9 +878,15 @@ export function listProviders() {
   })
 }
 
-/** 读取已保存的某服务商 Key（供设置页回显；返回空串表示未配置） */
+/** 读取某服务商的密钥配置状态与脱敏尾号（永不向渲染层回传明文 Key） */
 export function getProviderKey(providerId) {
-  return (getSetting(`aikey_${providerId}`) || '').trim()
+  const provider = PROVIDERS[providerId]
+  if (!provider) return { configured: false, maskedHint: '' }
+  const val = readStoredProviderKey(providerId) || (process.env[provider.envKey] || '').trim()
+  return {
+    configured: Boolean(val),
+    maskedHint: val ? maskApiKey(val) : ''
+  }
 }
 
 /**

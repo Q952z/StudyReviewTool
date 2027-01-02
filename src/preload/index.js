@@ -20,9 +20,10 @@ const api = {
   // AI 生成进度（自动重试提示）：主进程在重试时推送，界面据此更新状态栏
   onAIProgress: (cb) => ipcRenderer.on('ai:retry', (_e, info) => cb(info)),
 
-  // AI 服务商管理：列表（含各家配置状态）/ 保存选择与 Key
+  // AI 服务商管理：列表（含各家配置状态）/ 脱敏状态 / 显式清除 / 保存选择与 Key
   listAIProviders: () => ipcRenderer.invoke('ai:listProviders'),
   getAIProviderKey: (providerId) => ipcRenderer.invoke('ai:getProviderKey', providerId),
+  clearAIProviderKey: (providerId) => ipcRenderer.invoke('ai:clearProviderKey', providerId),
   saveAIProviderSettings: (providerId, keys, model) =>
     ipcRenderer.invoke('ai:saveProviderSettings', providerId, keys, model),
   fetchAIModels: (payload) => ipcRenderer.invoke('ai:fetchModels', payload),

@@ -10,7 +10,6 @@ import { rollTo, triggerBurstParticles } from '../../micro.js'
 import { isHttpMode, imgUrl } from '../../api.js'
 import { icon } from '../../icons.js'
 import { formatCatTag, DEFAULT_FOLD_LEVEL, straightenQuotes, parseScriptRecordContent } from '../../mindmap.js'
-import { mergeBrokenLines } from '../../../../shared/textCleanup.js'
 import { appState, registerActions, callAction, bus } from '../core/state.js'
 
 export function createTodayModule(ctx) {
@@ -932,24 +931,6 @@ function bindEvents() {
   // 记录编辑弹窗（一站式：分类/标签/图片/正文）
   $('#edit-record-cancel').addEventListener('click', onCancelRecordEdit)
   $('#edit-record-save').addEventListener('click', onSaveRecordEdit)
-  const editFixBreaksBtn = $('#edit-record-fix-breaks')
-  if (editFixBreaksBtn) {
-    editFixBreaksBtn.addEventListener('click', (e) => {
-      if (e.detail > 0) e.currentTarget.blur()
-      const textarea = $('#edit-record-content')
-      if (!textarea) return
-      const res = mergeBrokenLines(textarea.value)
-      if (res.mergedCount > 0) {
-        textarea.value = res.text
-        textarea.dispatchEvent(new Event('input', { bubbles: true }))
-        const msg = t('today.editFixBreaksDone', { count: res.mergedCount })
-        showToast(msg, 2200)
-        setStatus(msg, 'ok')
-      } else {
-        showToast(t('today.editFixBreaksNone'), 1600)
-      }
-    })
-  }
   const editRecContent = $('#edit-record-content')
   if (editRecContent) editRecContent.addEventListener('input', syncEditRecordSaveState)
   const editRecFileInput = $('#edit-record-file')
@@ -5570,11 +5551,6 @@ async function openRecordEdit(record) {
   editingOriginalCat = editingRecordCat
   editingOriginalTag = editingRecordTag
   syncEditRecordCatPill()
-  const fixBreaksBtn = $('#edit-record-fix-breaks')
-  if (fixBreaksBtn) {
-    fixBreaksBtn.textContent = t('today.editFixBreaksBtn')
-    fixBreaksBtn.title = t('today.editFixBreaksTitle')
-  }
   $('#edit-record-content').value = record.content || ''
   editingRecordImages = [...(record.images || [])]
   editingOriginalImages = [...(record.images || [])]

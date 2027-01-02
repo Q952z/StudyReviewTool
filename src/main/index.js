@@ -7,7 +7,7 @@
 // 两层之间通过 preload（src/preload）+ IPC 消息通信。
 // ============================================================================
 
-import { app, BrowserWindow, ipcMain, clipboard, Notification, Tray, Menu, dialog, globalShortcut, nativeTheme, nativeImage, protocol, net, screen, powerMonitor, session } from 'electron'
+import { app, BrowserWindow, ipcMain, clipboard, Notification, Tray, Menu, dialog, globalShortcut, nativeTheme, nativeImage, protocol, net, screen, powerMonitor, session, safeStorage, shell } from 'electron'
 import { createI18n, normalizeLangPref } from '../shared/i18n/core.js'
 import zhCN from '../shared/i18n/locales/zh-CN.js'
 import enUS from '../shared/i18n/locales/en-US.js'
@@ -17,7 +17,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { pathToFileURL } from 'node:url'
+import { pathToFileURL, fileURLToPath } from 'node:url'
 import JSZip from 'jszip'
 import Database from 'better-sqlite3'
 import {
@@ -70,6 +70,8 @@ import {
   getOnThisDayRecords,
   getRecordYearRange,
   backupDatabase,
+  scrubExportedDbSecrets,
+  isSensitiveDesktopSettingKey,
   runRollingBackup,
   closeDatabase,
   hasAnyRecords,
@@ -132,7 +134,7 @@ import {
   TRASH_RETENTION_DAYS
 } from './db.js' // 注意：必须带 .js —— v34 曾因 './db' 与 './db.js' 混用被 rollup 当作两个模块，db.js 双实例导致 db 变量分裂（app:init 全线报 null.prepare）
 import { syncActionSuggestions, buildActionSourceData, buildFullAggText } from './actionSync.js'
-import { initAIConfig, generateSummary, cancelCurrentGenerate, buildClaudeClipboardText, parseClaudeReply, buildActionClaudeClipboardText, parseActionClaudeReply, listProviders, saveProviderSettings, getProviderKey, getSelectedProvider, PROVIDERS, setImagesDir, generatePeriodSummaryText, fetchProviderModels, testProviderConnection } from './ai.js'
+import { configureSafeStorage, initAIConfig, generateSummary, cancelCurrentGenerate, buildClaudeClipboardText, parseClaudeReply, buildActionClaudeClipboardText, parseActionClaudeReply, listProviders, saveProviderSettings, getProviderKey, clearProviderKey, getSelectedProvider, PROVIDERS, setImagesDir, generatePeriodSummaryText, fetchProviderModels, testProviderConnection } from './ai.js'
 import { parseFileToText, isBinaryDoc, ALLOWED_FILE_EXTS } from './fileParse.js'
 import { getPasswordState, setPassword, verifyPassword, clearPassword, disablePassword } from './auth.js'
 import { exportDayMarkdown, moveDayMarkdownToDeleted } from './markdown.js'
@@ -976,6 +978,46 @@ let mainWindowRendererReady = false
 const pendingMainEvents = []
 let lastResetNotifyAt = 0
 
+function isAllowedRendererUrl(rawUrl) {
+  try {
+    const parsed = new URL(String(rawUrl || ''))
+    const devOrigin = process.env.ELECTRON_RENDERER_URL ? new URL(process.env.ELECTRON_RENDERER_URL).origin : ''
+    if (devOrigin && parsed.origin === devOrigin) return true
+    if (parsed.protocol === 'file:') {
+      const rendererDir = path.resolve(__dirname, '../renderer')
+      const targetPath = path.resolve(fileURLToPath(parsed))
+      const rel = path.relative(rendererDir, targetPath)
+      return rel !== '' && !rel.startsWith('..') && !path.isAbsolute(rel)
+    }
+  } catch {
+    return false
+  }
+  return false
+}
+
+function attachWindowNavigationGuard(win) {
+  if (!win || win.isDestroyed()) return
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    try {
+      const parsed = new URL(String(url || ''))
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        void shell.openExternal(parsed.toString())
+      }
+    } catch { /* ignore invalid url */ }
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (event, url) => {
+    if (isAllowedRendererUrl(url)) return
+    event.preventDefault()
+    try {
+      const parsed = new URL(String(url || ''))
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        void shell.openExternal(parsed.toString())
+      }
+    } catch { /* ignore invalid url */ }
+  })
+}
+
 function createWindow({ forceShow = false } = {}) {
   mainWindowUnresponsive = false
   unresponsivePromptOpen = false
@@ -1008,9 +1050,11 @@ function createWindow({ forceShow = false } = {}) {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,  // 安全默认：界面进程隔离，不能直接碰 Node
       nodeIntegration: false,  // 安全默认：界面里不能用 require
+      sandbox: true,           // 开启 Chromium 沙箱隔离渲染进程
       spellcheck: false        // v76.92.4：彻底关闭英文拼写检查红色波浪线
     }
   })
+  attachWindowNavigationGuard(mainWindow)
 
   // ---------------------------------------------------------------------------
   // v76.45 临时排障通道：F12 / Ctrl+Shift+I 打开（或收起）开发者工具。
@@ -1806,12 +1850,14 @@ function createQuickWindow() {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
       spellcheck: false
       // 刻意不开 backgroundThrottling:false —— 那样会让 Electron 不再向页面传播
       // 「窗口已隐藏」状态（document.visibilityState 永远停在 visible）。这个页面
       // 隐藏时本就无事可做，保持默认让系统正常节流，同时也让可见性语义正确。
     }
   })
+  attachWindowNavigationGuard(quickWin)
 
   try {
     quickWin.setMenu(null)
@@ -1986,9 +2032,11 @@ function createLightboxWindow() {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
       spellcheck: false
     }
   })
+  attachWindowNavigationGuard(lightboxWin)
   try {
     // 与打卡窗同级：盖在最大化/全屏应用之上
     lightboxWin.setAlwaysOnTop(true, 'screen-saver')
@@ -2477,7 +2525,8 @@ if (!isOfflinePackCli && !gotLock) {
       app.quit()
       return
     }
-    initAIConfig(appRoot)                // ② 读取 AI 配置（.env / 环境变量）
+    configureSafeStorage(safeStorage)
+    initAIConfig(appRoot)                // ② 读取 AI 配置（.env / 环境变量）并无感升级历史明文 Key
     setImagesDir(imagesDir)              // ②½ 告知 AI 模块图片文件夹位置
     fs.mkdirSync(imagesDir, { recursive: true })
     fs.mkdirSync(filesDir, { recursive: true })
@@ -2810,6 +2859,7 @@ ipcMain.on('ai:cancel', () => cancelCurrentGenerate())
 // ---- AI 服务商管理：列表 / 保存选择与各家的 Key ----
 handle('ai:listProviders', () => listProviders())
 handle('ai:getProviderKey', (providerId) => getProviderKey(providerId))
+handle('ai:clearProviderKey', (providerId) => clearProviderKey(providerId))
 handle('ai:saveProviderSettings', (providerId, keys, model) => {
   const result = saveProviderSettings(providerId, keys)
   // 可选：给某家服务商单独指定模型（留空则清空自定义模型，回退默认）
@@ -4165,9 +4215,17 @@ function gcOrphanFiles(dir) {
   }
 }
 
-// ---- 配置读写 ----
-handle('settings:get', (key) => getSetting(String(key)))
-handle('settings:set', (key, value) => setSetting(String(key), value))
+// ---- 配置读写（拦截敏感键，防止渲染层借通用接口绕过读取或覆写）----
+handle('settings:get', (key) => {
+  const k = String(key || '').trim()
+  if (isSensitiveDesktopSettingKey(k)) return null
+  return getSetting(k)
+})
+handle('settings:set', (key, value) => {
+  const k = String(key || '').trim()
+  if (isSensitiveDesktopSettingKey(k)) throw new Error('禁止通过通用设置接口写入敏感键')
+  return setSetting(k, value)
+})
 
 // ---- 应用图标切换（设置页「应用图标」）：立即生效 + 持久化到 settings.app_icon ----
 handle('appicon:set', (key) => applyAppIcon(String(key || ''), { persist: true }))
@@ -4712,7 +4770,10 @@ handle('backup:export', async () => {
   const stage = path.join(os.tmpdir(), `study-review-backup-${Date.now()}`)
   fs.mkdirSync(stage, { recursive: true })
   try {
-    await backupDatabase(path.join(stage, 'study-review.db'))
+    const stagedDbPath = path.join(stage, 'study-review.db')
+    await backupDatabase(stagedDbPath)
+    // 导出包脱敏：仅在临时副本库中清除 aikey_*，严禁触碰运行期主库
+    scrubExportedDbSecrets(stagedDbPath)
     if (fs.existsSync(markdownDir)) {
       fs.cpSync(markdownDir, path.join(stage, 'markdown'), { recursive: true })
     }
