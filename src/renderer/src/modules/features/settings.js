@@ -1274,64 +1274,23 @@ function renderProviderKeyStateUI(info) {
   aiActiveProviderKeyInfo = normalized
   const keyEl = $('#provider-key')
   const state = $('#provider-key-state')
-  const clearBtn = $('#btn-clear-provider-key')
   if (keyEl) {
-    keyEl.placeholder = normalized.configured && normalized.maskedHint
-      ? t('settings.providerKeySavedPlaceholder', { mask: normalized.maskedHint })
-      : t('settings.providerKeyPlaceholder')
+    if (normalized.configured) {
+      keyEl.placeholder = normalized.maskedHint
+        ? t('settings.providerKeySavedPlaceholder', { mask: normalized.maskedHint })
+        : t('settings.providerKeySavedPlaceholderFallback')
+    } else {
+      keyEl.placeholder = t('settings.providerKeyPlaceholder')
+    }
   }
   if (state) {
     if (normalized.configured) {
-      const savedText = normalized.maskedHint
-        ? String(t('settings.providerKeySavedMasked', { mask: normalized.maskedHint }) || '')
-        : String(t('settings.providerKeySaved') || '')
-      const cleanText = savedText.replace(/^[✓✔]\s*/, '')
-      state.innerHTML = `<span class="ai-key-saved-icon" aria-hidden="true">${icon('check')}</span><span>${escapeHtml(cleanText)}</span>`
+      const savedText = String(t('settings.providerKeySaved') || '').replace(/^[✓✔]\s*/, '')
+      state.innerHTML = `<span class="ai-key-saved-icon" aria-hidden="true">${icon('check')}</span><span>${escapeHtml(savedText)}</span>`
     } else {
       state.innerHTML = icon('triangle-alert') + ' ' + t('settings.providerKeyMissing')
     }
     state.className = 'settings-note'
-  }
-  if (clearBtn) {
-    clearBtn.textContent = t('settings.providerKeyClearBtn')
-    clearBtn.classList.toggle('hidden', !normalized.configured)
-  }
-}
-
-async function onClearProviderKeyClick(e) {
-  if (e && e.detail > 0 && e.currentTarget) e.currentTarget.blur()
-  const pid = $('#provider-select')?.value || aiActiveProviderId
-  if (!pid) return
-  const clearBtn = $('#btn-clear-provider-key')
-  if (clearBtn) clearBtn.disabled = true
-  try {
-    let res = { configured: false, maskedHint: '' }
-    if (window.api && typeof window.api.clearAIProviderKey === 'function') {
-      res = await ctx.invoke('clearAIProviderKey', pid)
-    } else {
-      await ctx.invoke('saveAIProviderSettings', pid, { [pid]: '' })
-    }
-    const keyEl = $('#provider-key')
-    if (keyEl) keyEl.value = ''
-    setProviderKeyMasked(true)
-    const p = ctx.providerList.find((x) => x.id === pid)
-    const nextInfo = normalizeProviderKeyInfo(res)
-    if (p) p.hasKey = nextInfo.configured
-    const sel = $('#provider-select')
-    if (sel && p) {
-      const opt = [...sel.options].find((o) => o.value === pid)
-      if (opt) {
-        opt.textContent = p.name + (p.hasKey ? t('settings.providerConfiguredSuffix') : t('settings.providerUnconfiguredSuffix'))
-      }
-      enhanceSelect(sel)
-    }
-    renderProviderKeyStateUI(nextInfo)
-    void ctx.aiMenuMod.refreshAiProviderKeyState(true)
-    showToast(t('settings.providerKeyCleared'), 1800)
-  } catch (err) {
-    showToast(String(err?.message || err || 'Clear failed'), 2200)
-  } finally {
-    if (clearBtn) clearBtn.disabled = false
   }
 }
 
@@ -1597,19 +1556,9 @@ function ensureAIModelSettingsEnhancements() {
     })
     wrap.appendChild(eyeBtn)
     keyCol.appendChild(wrap)
-    const stateRow = document.createElement('div')
-    stateRow.className = 'ai-key-state-row'
     if (keyState && keyField && keyField.contains(keyState)) {
-      stateRow.appendChild(keyState)
+      keyCol.appendChild(keyState)
     }
-    const clearBtn = document.createElement('button')
-    clearBtn.type = 'button'
-    clearBtn.id = 'btn-clear-provider-key'
-    clearBtn.className = 'ai-key-clear-btn hidden'
-    clearBtn.textContent = t('settings.providerKeyClearBtn')
-    clearBtn.addEventListener('click', onClearProviderKeyClick)
-    stateRow.appendChild(clearBtn)
-    keyCol.appendChild(stateRow)
     if (keyField) keyField.classList.add('ss-row-inline')
   }
   setProviderKeyMasked(true)

@@ -9,7 +9,7 @@
       },
       {
         "tag": "improve",
-        "title": "设置页不再回显明文密钥并新增「清除密钥」，导出全量备份自动剔除密钥"
+        "title": "设置页不再回显明文密钥，导出全量备份自动剔除密钥"
       },
       {
         "tag": "improve",
@@ -33,7 +33,7 @@
       },
       {
         "tag": "improve",
-        "title": "Stopped echoing plaintext keys, added Clear Key, and scrubbed keys from backup archives"
+        "title": "Stopped echoing plaintext keys in settings and scrubbed keys from backup archives"
       },
       {
         "tag": "improve",
